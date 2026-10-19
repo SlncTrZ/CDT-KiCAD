@@ -32,7 +32,9 @@ function isRawShape(value: unknown): value is z.ZodRawShape {
 }
 
 function isAnnotations(value: unknown): boolean {
-  return typeof value === "object" && value !== null && !isRawShape(value) && !isZodSchemaLike(value);
+  return (
+    typeof value === "object" && value !== null && !isRawShape(value) && !isZodSchemaLike(value)
+  );
 }
 
 const GATEWAY_AUDIT_SHAPE = {

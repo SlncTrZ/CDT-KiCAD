@@ -93,10 +93,7 @@ describe("provider tool contract boundary", () => {
   it.each([
     ["create_project", { name: "demo" }],
     ["set_board_size", { width: 100, height: 80 }],
-    [
-      "move_component",
-      { reference: "R1", position: { x: 10, y: 20, unit: "mm" } },
-    ],
+    ["move_component", { reference: "R1", position: { x: 10, y: 20, unit: "mm" } }],
     ["create_schematic", { name: "demo" }],
     [
       "route_trace",
