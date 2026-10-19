@@ -192,4 +192,20 @@ describe("provider tool contract boundary", () => {
       retryable: false,
     });
   });
+
+  it("tolerates gateway-level audit tracking parameter 'reason' in registered tools", async () => {
+    const host = new KiCADMcpServer(pythonBridge, "error");
+    const target = new McpServer({ name: "test-kicad", version: "0.0.0" });
+
+    host.registerAllOn(target);
+
+    // Call system_status with gateway tracking argument `reason`
+    const result = await registeredTools(target).system_status.handler(
+      { reason: "audit tracking verification" },
+      {},
+    );
+    expect(result.isError).toBeUndefined();
+    const payload = JSON.parse(result.content[0].text);
+    expect(payload.provider_name).toBe("kicad");
+  });
 });

@@ -59,6 +59,32 @@ describe("K5 independent provider with remote workstation", () => {
     expect(server.pythonProcess).toBeNull();
   });
 
+  it("reports missing workstation as dependency failure without dropping MCP", async () => {
+    const transport = {
+      kind: "remote" as const,
+      async call() {
+        throw new Error("must not dispatch while offline");
+      },
+      async health(): Promise<Record<string, unknown>> {
+        throw new RuntimeUncertainError("offline");
+      },
+      async close() {},
+    } satisfies RuntimeTransport;
+    const server = new KiCADMcpServer(
+      pythonBridge,
+      "error",
+      {},
+      new RemoteKiCADRuntimeAdapter(transport),
+    ) as unknown as {
+      startBridge(): Promise<void>;
+      callKicadScript(command: string, params: object): Promise<unknown>;
+    };
+    await expect(server.startBridge()).resolves.toBeUndefined();
+    await expect(server.callKicadScript("get_backend_state", {})).rejects.toMatchObject({
+      kind: "timeout",
+    });
+  });
+
   it("quarantines completion-unknown mutations instead of retrying", async () => {
     const calls: string[] = [];
     const transport = {

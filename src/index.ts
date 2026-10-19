@@ -54,7 +54,7 @@ async function main() {
     const host = options.host ?? process.env.MCP_HOST ?? config.host ?? "127.0.0.1";
 
     if (transport === "http") {
-      // Network-only: bridge first so every accepted request can execute.
+      // Network-only: the remote provider is ready independently of KiCad.
       await server.startBridge();
       await listenHttp(() => server.newHttpServer(), port, host);
     } else if (transport === "both") {
@@ -111,10 +111,11 @@ function parseCommandLineArgs(args: string[]) {
  */
 function setupGracefulShutdown(server: KiCADMcpServer, usesStdio: boolean) {
   // HTTP service lifetime belongs to systemd, not a closed stdin stream.
-  if (usesStdio) process.stdin.on("close", async () => {
-    logger.info("process.stdin closed. Shutting down...");
-    await shutdownServer(server);
-  });
+  if (usesStdio)
+    process.stdin.on("close", async () => {
+      logger.info("process.stdin closed. Shutting down...");
+      await shutdownServer(server);
+    });
 
   // Handle termination signals
   process.on("SIGINT", async () => {

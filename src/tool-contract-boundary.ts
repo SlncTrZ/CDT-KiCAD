@@ -35,21 +35,29 @@ function isAnnotations(value: unknown): boolean {
   return typeof value === "object" && value !== null && !isRawShape(value) && !isZodSchemaLike(value);
 }
 
+const GATEWAY_AUDIT_SHAPE = {
+  reason: z.string().describe("Brief explanation of why you are calling this tool").optional(),
+};
+
 function strictInputSchema(inputSchema: unknown): unknown {
   if (inputSchema === undefined) {
-    return z.object({}).strict();
+    return z.object(GATEWAY_AUDIT_SHAPE).strict();
   }
   if (isRawShape(inputSchema)) {
-    return z.object(inputSchema).strict();
+    return z.object({ ...inputSchema, ...GATEWAY_AUDIT_SHAPE }).strict();
   }
   if (inputSchema instanceof z.ZodObject) {
-    return inputSchema.strict();
+    return inputSchema.extend(GATEWAY_AUDIT_SHAPE).strict();
   }
   return inputSchema;
 }
 
 function wrapToolCallback(callback: ToolCallback): ToolCallback {
   return async (...args: any[]) => {
+    if (args.length > 0 && typeof args[0] === "object" && args[0] !== null && "reason" in args[0]) {
+      const { reason, ...cleanArgs } = args[0];
+      args[0] = cleanArgs;
+    }
     try {
       return normalizeMcpToolResult(await callback(...args));
     } catch (error) {

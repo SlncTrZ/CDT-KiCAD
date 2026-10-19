@@ -241,7 +241,7 @@ export class KiCADMcpServer {
    * callKicadScript queue (receipts, correlation, timeouts) with identical
    * behavior. Remote transports compose against this port, never against
    * server internals. NOTE: per-call `timeoutMs` passed via the port is not
-   * yet plumbed into the queue â€” the command-timeout policy still applies.
+   * yet plumbed into the queue — the command-timeout policy still applies.
    */
   private readonly runtimePort: KiCADRuntimePort;
   private readonly remoteRuntime: RemoteKiCADRuntimeAdapter | null;
@@ -1076,11 +1076,16 @@ export class KiCADMcpServer {
           try {
             begun = this.operationReceipts.begin(operationId, command, params);
           } catch (error) {
-            reject(new ProviderRuntimeError(
-              "conflict", false,
-              error instanceof Error ? error.message : "Operation identity conflicts with an existing receipt",
-              { operation_id: operationId, dispatched: false },
-            ));
+            reject(
+              new ProviderRuntimeError(
+                "conflict",
+                false,
+                error instanceof Error
+                  ? error.message
+                  : "Operation identity conflicts with an existing receipt",
+                { operation_id: operationId, dispatched: false },
+              ),
+            );
             return;
           }
 
@@ -1092,7 +1097,14 @@ export class KiCADMcpServer {
             reject(new OperationUncertainError(begun.receipt));
             return;
           }
-          reject(new ProviderRuntimeError("conflict", false, `operation_id=${operationId} is already in flight`, { operation_id: operationId, dispatched: false }));
+          reject(
+            new ProviderRuntimeError(
+              "conflict",
+              false,
+              `operation_id=${operationId} is already in flight`,
+              { operation_id: operationId, dispatched: false },
+            ),
+          );
           return;
         }
 
@@ -1537,10 +1549,7 @@ export class KiCADMcpServer {
         if (request.reconciliationFor) {
           // Reconciliation is read-only. If it times out, the original receipt
           // stays uncertain but the bridge itself may continue serving reads.
-          this.operationReceipts.markUncertain(
-            request.reconciliationFor,
-            "degraded_uncertain",
-          );
+          this.operationReceipts.markUncertain(request.reconciliationFor, "degraded_uncertain");
           this.currentRequestHandler = null;
           this.processingRequest = false;
           reject(
