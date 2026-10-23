@@ -1,5 +1,12 @@
 # CDT-KiCAD
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Node.js](https://img.shields.io/badge/node->=20-brightgreen.svg)](package.json)
+[![Python](https://img.shields.io/badge/python-3.9%2B-blue.svg)](pyproject.toml)
+[![MCP Protocol](https://img.shields.io/badge/MCP-Standard-orange.svg)](https://modelcontextprotocol.io)
+[![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux-lightgrey.svg)](docs/PLATFORM_GUIDE.md)
+[![Tools](https://img.shields.io/badge/tools-239%20callable-green.svg)](docs/TOOL_GUIDE.md)
+
 Generic ECAD execution provider for schematic, board, routing, library, export
 and DRC/ERC operations. Engineering design rules and professional approval belong
 to CDT_Engineer.
@@ -9,6 +16,38 @@ CDT release `0.1.3` (upstream baseline `v2.7.0`) · Provider `kicad` · Contract
 239 tools registered; 236 indexed for keyword discovery and 3 discovery controls intentionally direct-only.
 236 discoverable tools across 20 categories.
 All tools are directly callable; discovery is a search catalogue, not an execution gate.
+
+---
+
+## Quickstart / MCP Client Configuration
+
+### Claude Desktop (`claude_desktop_config.json`)
+
+```json
+{
+  "mcpServers": {
+    "cdt-kicad": {
+      "command": "node",
+      "args": ["dist/index.js"]
+    }
+  }
+}
+```
+
+### Cursor (`~/.cursor/mcp.json`)
+
+```json
+{
+  "mcpServers": {
+    "cdt-kicad": {
+      "command": "node",
+      "args": ["dist/index.js"]
+    }
+  }
+}
+```
+
+---
 
 ## Supported target
 
@@ -50,7 +89,7 @@ Refuse unavailable capabilities and reconcile uncertain mutation outcomes before
 - [Known limitations](docs/KNOWN_ISSUES.md).
 - [Contributor validation](CONTRIBUTING.md).
 
-## Attribution
+## Attribution & License
 
 MIT fork of [mixelpixx/KiCAD-MCP-Server](https://github.com/mixelpixx/KiCAD-MCP-Server),
 upstream baseline `v2.7.0`. See [LICENSE](LICENSE), [ATTRIBUTION](ATTRIBUTION.md)
