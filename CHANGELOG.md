@@ -1,5 +1,10 @@
 # CDT-KiCAD release notes
 
+## 0.1.4 — 2026-10-23
+
+- Add badges, pyproject license metadata, and ready-to-install MCP client quickstart configurations (Claude Desktop & Cursor) in README for Glama Grade A.
+- Synchronize provider contract and package metadata across typescript and python layers.
+
 ## 0.1.3 — independent split-host provider
 
 - HTTP MCP service on control host delegates native commands to authenticated loopback workstation agent via SSH forward; no local Linux KiCad process.
