@@ -75,6 +75,29 @@ lanes, see the [platform guide](docs/PLATFORM_GUIDE.md) and
 HTTP is opt-in and requires deployment-managed `KICAD_MCP_TOKEN`.
 Never put credentials in client arguments, URLs or committed configuration.
 
+## On-Demand Workstation Execution (PC 171)
+
+Theo quy định kiến trúc, máy trạm PC 171 **không tự ý khởi động dịch vụ chạy ngầm**. Khi AI Agent cần thao tác với KiCad (vẽ sơ đồ nguyên lý, layout PCB, autorouting, kiểm tra DRC/ERC), Agent sẽ tự khởi động dịch vụ bằng script:
+
+- **Windows Batch Script (CMD / PowerShell):**
+  ```cmd
+  scripts\start_service.bat [PORT] [TRANSPORT]
+  :: Mặc định: PORT=8816, TRANSPORT=http
+  scripts\start_service.bat 8816 http
+  ```
+
+- **Bash Shell Script (Git Bash / WSL / Remote SSH):**
+  ```bash
+  ./scripts/start_service.sh [PORT] [TRANSPORT]
+  # Chạy HTTP trên cổng 8816:
+  ./scripts/start_service.sh 8816 http
+  ```
+
+Kích hoạt từ xa qua SSH từ AI Agent:
+```bash
+ssh truon@192.168.1.171 "bash /mnt/pc-dev/CDT/CDT-KiCAD/scripts/start_service.sh 8816 http"
+```
+
 ## Use safely
 
 Call `help`, `system_status` and `system_capabilities` first. Pin the runtime
