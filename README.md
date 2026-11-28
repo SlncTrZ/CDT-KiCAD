@@ -80,6 +80,7 @@ Never put credentials in client arguments, URLs or committed configuration.
 Theo quy định kiến trúc, máy trạm PC 171 **không tự ý khởi động dịch vụ chạy ngầm**. Khi AI Agent cần thao tác với KiCad (vẽ sơ đồ nguyên lý, layout PCB, autorouting, kiểm tra DRC/ERC), Agent sẽ tự khởi động dịch vụ bằng script:
 
 - **Windows Batch Script (CMD / PowerShell):**
+
   ```cmd
   scripts\start_service.bat [PORT] [TRANSPORT]
   :: Mặc định: PORT=8816, TRANSPORT=http
@@ -94,6 +95,7 @@ Theo quy định kiến trúc, máy trạm PC 171 **không tự ý khởi độn
   ```
 
 Kích hoạt từ xa qua SSH từ AI Agent:
+
 ```bash
 ssh truon@192.168.1.171 "bash /mnt/pc-dev/CDT/CDT-KiCAD/scripts/start_service.sh 8816 http"
 ```
