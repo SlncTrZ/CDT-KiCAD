@@ -52,7 +52,7 @@
     "zod": "^3.25.0"
   },
   "devDependencies": {
-    "@cfworker/json-schema": "^4.1.1",
+    "@cfworker/json-schema": "^4.1.8",
     "@eslint/js": "^10.0.1",
     "@types/express": "^5.0.5",
     "@types/glob": "^8.1.0",
