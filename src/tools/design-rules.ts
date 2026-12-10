@@ -26,7 +26,7 @@ export function registerDesignRuleTools(server: McpServer, callKicadScript: Comm
   // ------------------------------------------------------
   server.tool(
     "set_design_rules",
-    "Configure PCB design rules: clearance, track width, via dimensions and courtyard requirements.",
+    "Configure PCB design rules: clearance, track width, via dimensions and courtyard requirements. Side-effects: Modifies the open board's design rules in memory; persists only when the board is saved. Disambiguation: set_design_rules configures PCB-wide design rules. For per-layer constraints use set_layer_constraints; to read the rules use get_design_rules.",
     {
       clearance: z.number().optional().describe("Minimum clearance between copper items (mm)"),
       trackWidth: z.number().optional().describe("Default track width (mm)"),
@@ -62,8 +62,9 @@ export function registerDesignRuleTools(server: McpServer, callKicadScript: Comm
   // ------------------------------------------------------
   server.tool(
     "get_design_rules",
-    "Return the current PCB design rules (clearance, track width, via sizes, courtyard settings).",
+    "Return the current PCB design rules (clearance, track width, via sizes, courtyard settings). Side-effects: None. Read-only. Disambiguation: get_design_rules READS the PCB design rules. To change them use set_design_rules; for per-layer constraints use set_layer_constraints.",
     {},
+    { readOnlyHint: true },
     async () => {
       logger.debug("Getting design rules");
       const result = await callKicadScript("get_design_rules", {});
@@ -77,7 +78,7 @@ export function registerDesignRuleTools(server: McpServer, callKicadScript: Comm
   // ------------------------------------------------------
   server.tool(
     "run_drc",
-    "Run the KiCAD Design Rule Check (DRC) on the current PCB and return violations. Optionally save the report to a file.",
+    "Run the KiCAD Design Rule Check (DRC) on the current PCB and return violations. Optionally save the report to a file. Side-effects: Runs DRC on the open board and returns violations; writes a report file only if reportPath is given. Does not modify the board. Disambiguation: run_drc RUNS DRC on the PCB and returns violations. For the CURRENT violation list without re-running use get_drc_violations; for clearance between two items use check_clearance; for schematic ERC use run_erc.",
     {
       reportPath: z.string().optional().describe("Optional path to save the DRC report"),
     },
@@ -94,7 +95,7 @@ export function registerDesignRuleTools(server: McpServer, callKicadScript: Comm
   // ------------------------------------------------------
   server.tool(
     "assign_net_to_class",
-    "Assign a net to an existing net class to apply its specific design rules.",
+    "Assign a net to an existing net class to apply its specific design rules. Side-effects: Modifies the open board's net-to-class assignment in memory; persists only when the board is saved. Disambiguation: assign_net_to_class assigns an existing net to an existing net class. To create the class use create_netclass; to create a net use add_net.",
     {
       net: z.string().describe("Name of the net"),
       netClass: z.string().describe("Name of the net class"),
@@ -115,7 +116,7 @@ export function registerDesignRuleTools(server: McpServer, callKicadScript: Comm
   // ------------------------------------------------------
   server.tool(
     "set_layer_constraints",
-    "Set per-layer design rule constraints (minimum track width, clearance and via dimensions).",
+    "Set per-layer design rule constraints (minimum track width, clearance and via dimensions). Side-effects: Modifies the open board's per-layer design-rule constraints in memory; persists only when the board is saved. Disambiguation: set_layer_constraints sets PER-LAYER design-rule constraints. For board-wide rules use set_design_rules.",
     {
       layer: z.string().describe("Layer name (e.g., 'F.Cu')"),
       minTrackWidth: z.number().optional().describe("Minimum track width for this layer (mm)"),
@@ -142,7 +143,7 @@ export function registerDesignRuleTools(server: McpServer, callKicadScript: Comm
   // ------------------------------------------------------
   server.tool(
     "check_clearance",
-    "Check the actual clearance between two PCB items (track, via, pad, zone or component) and report whether it meets the design rules.",
+    "Check the actual clearance between two PCB items (track, via, pad, zone or component) and report whether it meets the design rules. Side-effects: None. Read-only. Disambiguation: check_clearance checks the actual clearance between TWO PCB items against design rules. For placement conflicts use check_placement_clearance; for the full DRC run use run_drc.",
     {
       item1: z
         .object({
@@ -179,6 +180,7 @@ export function registerDesignRuleTools(server: McpServer, callKicadScript: Comm
         }).strict()
         .describe("Second item to check"),
     },
+    { readOnlyHint: true },
     async ({ item1, item2 }) => {
       logger.debug(`Checking clearance between ${item1.type} and ${item2.type}`);
       const result = await callKicadScript("check_clearance", {
@@ -195,13 +197,14 @@ export function registerDesignRuleTools(server: McpServer, callKicadScript: Comm
   // ------------------------------------------------------
   server.tool(
     "get_drc_violations",
-    "Return the list of current DRC violations on the PCB, optionally filtered by severity (error, warning).",
+    "Return the list of current DRC violations on the PCB, optionally filtered by severity (error, warning). Side-effects: None. Read-only. Disambiguation: get_drc_violations returns the CURRENT DRC violation list. To re-run DRC use run_drc.",
     {
       severity: z
         .enum(["error", "warning", "all"])
         .optional()
         .describe("Filter violations by severity"),
     },
+    { readOnlyHint: true },
     async ({ severity }) => {
       logger.debug("Getting DRC violations");
       const result = await callKicadScript("get_drc_violations", { severity });

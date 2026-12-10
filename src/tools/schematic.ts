@@ -10,7 +10,7 @@ export function registerSchematicTools(server: McpServer, callKicadScript: Funct
   // Create schematic tool
   server.tool(
     "create_schematic",
-    "Create a new schematic",
+    "Create a new schematic. Side-effects: Creates a new .kicad_sch file on disk. Disambiguation: create_schematic creates a new SCHEMATIC file. To create a new project use create_project; to create a board from a schematic use create_board_from_schematic; to create a sub-sheet AND link it use create_hierarchical_subsheet.",
     {
       name: z.string().describe("Schematic name"),
       path: z.string().optional().describe("Optional path"),
@@ -31,7 +31,7 @@ export function registerSchematicTools(server: McpServer, callKicadScript: Funct
   // Add component to schematic
   server.tool(
     "add_schematic_component",
-    "Add a component to the schematic. Symbol format is 'Library:SymbolName' (e.g., 'Device:R', 'EDA-MCP:ESP32-C3')",
+    "Add a component to the schematic. Symbol format is 'Library:SymbolName' (e.g., 'Device:R', 'EDA-MCP:ESP32-C3'). Side-effects: Rewrites the .kicad_sch file on disk; the open board is not modified. Disambiguation: add_schematic_component adds ONE symbol to a schematic. For many components use batch_add_components; for components AND wiring in one call use batch_add_and_connect.",
     {
       schematicPath: z.string().describe("Path to the schematic file"),
       symbol: z
@@ -141,7 +141,7 @@ errors. Default false for backward compatibility (delete-then-re-add
 workflows rely on labels surviving).
 
 Note: This tool operates on schematic files (.kicad_sch).
-To remove a footprint from a PCB, use delete_component instead.`,
+To remove a footprint from a PCB, use delete_component instead. Side-effects: Destructive: permanently removes a placed symbol from the .kicad_sch file on disk (no undo). Disambiguation: delete_schematic_component removes a placed SYMBOL from a schematic. For a PCB component use delete_component; for a library symbol use delete_symbol.`,
     {
       schematicPath: z.string().describe("Path to the .kicad_sch file"),
       reference: z
@@ -217,7 +217,7 @@ and \`removeProperties\` together.
 
 This is more efficient than delete + re-add because it preserves the component's
 position and UUID. Operates on .kicad_sch files only — to modify a PCB footprint
-use edit_component instead.`,
+use edit_component instead. Side-effects: Rewrites the .kicad_sch file on disk; the open board is not modified. Disambiguation: edit_schematic_component edits a PLACED schematic symbol in place. For many components use batch_edit_schematic_components; for a PCB component use edit_component.`,
     {
       schematicPath: z.string().describe("Path to the .kicad_sch file"),
       reference: z.string().describe("Current reference designator of the component (e.g. R1, U3)"),
@@ -388,7 +388,7 @@ sourcing tools. Newly-created properties default to hidden — set hide=false to
 display the value on the schematic canvas.
 
 For batch updates of multiple properties at once, use edit_schematic_component
-with the \`properties\` parameter instead.`,
+with the \`properties\` parameter instead. Side-effects: Rewrites the .kicad_sch file on disk; the open board is not modified. Disambiguation: set_schematic_component_property adds or updates a property on a PLACED schematic symbol. To remove one use remove_schematic_component_property; for a symbol DEFINITION use add_library_symbol_property.`,
     {
       schematicPath: z.string().describe("Path to the .kicad_sch file"),
       reference: z.string().describe("Reference designator of the component (e.g. R1, U3)"),
@@ -460,7 +460,7 @@ with the \`properties\` parameter instead.`,
 
 Built-in fields (Reference, Value, Footprint, Datasheet) cannot be removed —
 KiCad requires them on every symbol. To clear a built-in field, use
-edit_schematic_component and set its value to an empty string.`,
+edit_schematic_component and set its value to an empty string. Side-effects: Destructive: permanently removes a custom property from a placed schematic symbol in the .kicad_sch file on disk (no undo). Disambiguation: remove_schematic_component_property removes a property from a PLACED schematic symbol. To add or update one use set_schematic_component_property.`,
     {
       schematicPath: z.string().describe("Path to the .kicad_sch file"),
       reference: z.string().describe("Reference designator of the component (e.g. R1, U3)"),
@@ -510,11 +510,12 @@ edit_schematic_component and set its value to an empty string.`,
       "(Reference, Value, Footprint, Datasheet) and any custom BOM/sourcing properties present " +
       "on the symbol (MPN, Manufacturer, DigiKey_PN, LCSC, Voltage, Tolerance, Dielectric, etc.). " +
       "Use this before edit_schematic_component / set_schematic_component_property to inspect " +
-      "what is currently set, or to plan a label repositioning.",
+      "what is currently set, or to plan a label repositioning." + " Side-effects: None. Read-only. Disambiguation: get_schematic_component returns full info for ONE schematic component. For the list use list_schematic_components; for PCB components use get_component_properties.",
     {
       schematicPath: z.string().describe("Path to the .kicad_sch file"),
       reference: z.string().describe("Component reference designator (e.g. R1, U1)"),
     },
+    { readOnlyHint: true },
     async (args: { schematicPath: string; reference: string }) => {
       const result = await callKicadScript("get_schematic_component", args);
       if (result.success) {
@@ -548,7 +549,7 @@ edit_schematic_component and set its value to an empty string.`,
   // Draw wire between coordinate waypoints with optional pin snapping
   server.tool(
     "add_schematic_wire",
-    "Draws a wire on the schematic between two or more coordinate points. Always call get_schematic_pin_locations first to get the approximate pin coordinates, then pass them as the first and last waypoints. snapToPins (on by default) will correct any float imprecision by snapping endpoints to the exact nearest pin coordinate. To route around components, add intermediate waypoints between the start and end: e.g. [[x1,y1], [xMid,y1], [xMid,y2], [x2,y2]] routes horizontally then vertically. Intermediate waypoints are never snapped.",
+    "Draws a wire on the schematic between two or more coordinate points. Always call get_schematic_pin_locations first to get the approximate pin coordinates, then pass them as the first and last waypoints. snapToPins (on by default) will correct any float imprecision by snapping endpoints to the exact nearest pin coordinate. To route around components, add intermediate waypoints between the start and end: e.g. [[x1,y1], [xMid,y1], [xMid,y2], [x2,y2]] routes horizontally then vertically. Intermediate waypoints are never snapped. Side-effects: Rewrites the .kicad_sch file on disk; the open board is not modified. Disambiguation: add_schematic_wire draws a wire between waypoints. To connect a pin to a net use connect_to_net; to delete a wire use delete_schematic_wire.",
     {
       schematicPath: z.string().describe("Path to the .kicad_sch file"),
       waypoints: z
@@ -599,7 +600,7 @@ edit_schematic_component and set its value to an empty string.`,
       "Alternatively supply position [x, y], but the coordinates must match the pin endpoint exactly " +
       "(even a 0.01 mm offset breaks the connection). " +
       "The response includes actual_position (coordinates actually used) and snapped_to_pin " +
-      "(present when a pin reference was resolved).",
+      "(present when a pin reference was resolved)." + " Side-effects: Rewrites the .kicad_sch file on disk; the open board is not modified. Disambiguation: add_schematic_net_label adds ONE net label (snapped to a pin when possible). To wire a pin use connect_to_net; for many pins use batch_connect; for a hierarchical port use add_schematic_hierarchical_label.",
     {
       schematicPath: z.string().describe("Path to the schematic file"),
       netName: z.string().describe("Name of the net (e.g., VCC, GND, SIGNAL_1)"),
@@ -671,7 +672,7 @@ edit_schematic_component and set its value to an empty string.`,
     "Add a no-connect flag (X marker) to a pin that is intentionally left unconnected. " +
       "This suppresses ERC 'Pin not connected' errors for unused pins. " +
       "PREFERRED: supply componentRef + pinNumber to snap to the exact pin endpoint. " +
-      "Alternatively supply position [x, y] in mm matching the pin endpoint exactly.",
+      "Alternatively supply position [x, y] in mm matching the pin endpoint exactly." + " Side-effects: Rewrites the .kicad_sch file on disk; the open board is not modified. Disambiguation: add_no_connect marks ONE pin no-connect (X flag). For many pins use batch_add_no_connects.",
     {
       schematicPath: z.string().describe("Path to the schematic file"),
       position: z
@@ -717,7 +718,7 @@ edit_schematic_component and set its value to an empty string.`,
     "connect_to_net",
     "Connect a component pin to a named net by adding a wire stub and net label at the exact pin endpoint. " +
       "The response includes pin_location (exact pin coords), label_location (where the label was placed), " +
-      "and wire_stub (the wire segment added) so you can confirm the placement.",
+      "and wire_stub (the wire segment added) so you can confirm the placement." + " Side-effects: Rewrites the .kicad_sch file on disk; the open board is not modified. Disambiguation: connect_to_net connects ONE pin to a net (wire stub plus label). For many pins use batch_connect; for a whole connector use connect_passthrough; for a bare net label use add_schematic_net_label.",
     {
       schematicPath: z.string().describe("Path to the schematic file"),
       componentRef: z.string().describe("Component reference (e.g., U1, R1)"),
@@ -756,11 +757,12 @@ edit_schematic_component and set its value to an empty string.`,
   // Get net connections
   server.tool(
     "get_net_connections",
-    "Get all connections for a named net",
+    "Get all connections for a named net. Side-effects: None. Read-only. Disambiguation: get_net_connections lists connections for a named net in the SCHEMATIC. For PCB nets use get_nets_list; for pads on a net use get_net_pads.",
     {
       schematicPath: z.string().describe("Path to the schematic file"),
       netName: z.string().describe("Name of the net to query"),
     },
+    { readOnlyHint: true },
     async (args: { schematicPath: string; netName: string }) => {
       const result = await callKicadScript("get_net_connections", args);
       if (result.success && result.connections) {
@@ -796,7 +798,7 @@ edit_schematic_component and set its value to an empty string.`,
       "or a schematic coordinate (x, y in mm). " +
       "Returns net=null for unnamed (unlabelled) nets. " +
       "The query point must be at a wire endpoint or junction — midpoints are not matched. " +
-      "Use get_schematic_pin_locations or list_schematic_wires to obtain exact endpoint coordinates.",
+      "Use get_schematic_pin_locations or list_schematic_wires to obtain exact endpoint coordinates." + " Side-effects: None. Read-only. Disambiguation: get_wire_connections returns the net and all wires and component pins connected at a point. For just the net name at a point use get_net_at_point.",
     {
       schematicPath: z.string().describe("Path to the schematic file"),
       reference: z
@@ -810,6 +812,7 @@ edit_schematic_component and set its value to an empty string.`,
       x: z.number().optional().describe("X coordinate of a wire endpoint in mm. Pair with y."),
       y: z.number().optional().describe("Y coordinate of a wire endpoint in mm. Pair with x."),
     },
+    { readOnlyHint: true },
     async (args: {
       schematicPath: string;
       reference?: string;
@@ -854,11 +857,12 @@ edit_schematic_component and set its value to an empty string.`,
   // Get pin locations for a schematic component
   server.tool(
     "get_schematic_pin_locations",
-    "Returns the exact x/y coordinates of every pin on a schematic component. Use this before add_schematic_net_label to place labels correctly on pin endpoints.",
+    "Returns the exact x/y coordinates of every pin on a schematic component. Use this before add_schematic_net_label to place labels correctly on pin endpoints. Side-effects: None. Read-only. Disambiguation: get_schematic_pin_locations returns post-placement pin coordinates. For library pin definitions use list_symbol_pins (or batch_list_symbol_pins for many).",
     {
       schematicPath: z.string().describe("Path to the schematic file"),
       reference: z.string().describe("Component reference designator (e.g. U1, R1, J2)"),
     },
+    { readOnlyHint: true },
     async (args: { schematicPath: string; reference: string }) => {
       const result = await callKicadScript("get_schematic_pin_locations", args);
       if (result.success && result.pins) {
@@ -890,7 +894,7 @@ edit_schematic_component and set its value to an empty string.`,
   // Connect all pins of source connector to matching pins of target connector (passthrough)
   server.tool(
     "connect_passthrough",
-    "Connects all pins of a source connector (e.g. J1) to matching pins of a target connector (e.g. J2) via shared net labels — pin N gets net '{netPrefix}_{N}'. Use this for FFC/ribbon cable passthrough adapters instead of calling connect_to_net for every pin.",
+    "Connects all pins of a source connector (e.g. J1) to matching pins of a target connector (e.g. J2) via shared net labels — pin N gets net '{netPrefix}_{N}'. Use this for FFC/ribbon cable passthrough adapters instead of calling connect_to_net for every pin. Side-effects: Rewrites the .kicad_sch file on disk; the open board is not modified. Disambiguation: connect_passthrough wires ALL pins of one connector to another (FFC or ribbon passthrough). For one pin use connect_to_net; for many pins use batch_connect.",
     {
       schematicPath: z.string().describe("Path to the schematic file"),
       sourceRef: z.string().describe("Source connector reference (e.g. J1)"),
@@ -939,7 +943,7 @@ edit_schematic_component and set its value to an empty string.`,
   // List all components in schematic
   server.tool(
     "list_schematic_components",
-    "List all components in a schematic with their references, values, positions, and pins. Essential for inspecting what's on the schematic before making edits.",
+    "List all components in a schematic with their references, values, positions, and pins. Essential for inspecting what's on the schematic before making edits. Side-effects: None. Read-only. Disambiguation: list_schematic_components lists all schematic components. For one component use get_schematic_component; for PCB components use get_component_list.",
     {
       schematicPath: z.string().describe("Path to the .kicad_sch file"),
       filter: z
@@ -953,6 +957,7 @@ edit_schematic_component and set its value to an empty string.`,
         .optional()
         .describe("Optional filters"),
     },
+    { readOnlyHint: true },
     async (args: {
       schematicPath: string;
       filter?: { libId?: string; referencePrefix?: string };
@@ -993,10 +998,11 @@ edit_schematic_component and set its value to an empty string.`,
   // List all nets in schematic
   server.tool(
     "list_schematic_nets",
-    "List all nets in the schematic with their connections.",
+    "List all nets in the schematic with their connections. Side-effects: None. Read-only. Disambiguation: list_schematic_nets lists schematic nets. For PCB nets use get_nets_list; for one net connections use get_net_connections.",
     {
       schematicPath: z.string().describe("Path to the .kicad_sch file"),
     },
+    { readOnlyHint: true },
     async (args: { schematicPath: string }) => {
       const result = await callKicadScript("list_schematic_nets", args);
       if (result.success) {
@@ -1033,10 +1039,11 @@ edit_schematic_component and set its value to an empty string.`,
   // List all wires in schematic
   server.tool(
     "list_schematic_wires",
-    "List all wires in the schematic with start/end coordinates.",
+    "List all wires in the schematic with start/end coordinates. Side-effects: None. Read-only. Disambiguation: list_schematic_wires lists schematic wires. To add a wire use add_schematic_wire; to find dangling wires use find_orphaned_wires.",
     {
       schematicPath: z.string().describe("Path to the .kicad_sch file"),
     },
+    { readOnlyHint: true },
     async (args: { schematicPath: string }) => {
       const result = await callKicadScript("list_schematic_wires", args);
       if (result.success) {
@@ -1071,7 +1078,7 @@ edit_schematic_component and set its value to an empty string.`,
   server.tool(
     "list_schematic_labels",
     "List all net labels, global labels, and power flags in the schematic. " +
-      "Optionally filter by label name (netName) and/or label type (labelType).",
+      "Optionally filter by label name (netName) and/or label type (labelType)." + " Side-effects: None. Read-only. Disambiguation: list_schematic_labels lists net labels, global labels and power flags. For unconnected labels use list_floating_labels; to add a label use add_schematic_net_label.",
     {
       schematicPath: z.string().describe("Path to the .kicad_sch file"),
       netName: z
@@ -1087,6 +1094,7 @@ edit_schematic_component and set its value to an empty string.`,
           "Filter by label type. 'net' = local label, 'global' = global label, 'power' = power symbol. Omit to return all types.",
         ),
     },
+    { readOnlyHint: true },
     async (args: { schematicPath: string; netName?: string; labelType?: string }) => {
       const result = await callKicadScript("list_schematic_labels", args);
       if (result.success) {
@@ -1120,7 +1128,7 @@ edit_schematic_component and set its value to an empty string.`,
   // Move a placed symbol, dragging connected wires
   server.tool(
     "move_schematic_component",
-    "Move a placed symbol to a new position in the schematic. By default (preserveWires=true) wire endpoints touching the component's pins are stretched to follow the new position, no-connect flags and net labels on those pins come along, and bends left diagonal by the stretch are squared up again. For a multi-unit part pass unit to say which placement to move.",
+    "Move a placed symbol to a new position in the schematic. By default (preserveWires=true) wire endpoints touching the component's pins are stretched to follow the new position, no-connect flags and net labels on those pins come along, and bends left diagonal by the stretch are squared up again. For a multi-unit part pass unit to say which placement to move. Side-effects: Rewrites the .kicad_sch file on disk; the open board is not modified. Disambiguation: move_schematic_component moves a placed SCHEMATIC symbol. For a PCB component use move_component; to move a net label use move_schematic_net_label.",
     {
       schematicPath: z.string().describe("Path to the .kicad_sch file"),
       reference: z.string().describe("Reference designator (e.g., R1, U1)"),
@@ -1202,7 +1210,7 @@ edit_schematic_component and set its value to an empty string.`,
   // Rotate schematic component
   server.tool(
     "rotate_schematic_component",
-    "Rotate a placed symbol in the schematic. For a multi-unit part pass unit to say which placement to rotate.",
+    "Rotate a placed symbol in the schematic. For a multi-unit part pass unit to say which placement to rotate. Side-effects: Rewrites the .kicad_sch file on disk; the open board is not modified. Disambiguation: rotate_schematic_component rotates a placed SCHEMATIC symbol. For a PCB footprint use rotate_component.",
     {
       schematicPath: z.string().describe("Path to the .kicad_sch file"),
       reference: z.string().describe("Reference designator (e.g., R1, U1)"),
@@ -1269,7 +1277,7 @@ edit_schematic_component and set its value to an empty string.`,
   // Annotate schematic
   server.tool(
     "annotate_schematic",
-    "Assign reference designators to unannotated components (R? → R1, R2, ...). Must be called before tools that require known references.",
+    "Assign reference designators to unannotated components (R? → R1, R2, ...). Must be called before tools that require known references. Side-effects: Rewrites the .kicad_sch file on disk; the open board is not modified. Disambiguation: annotate_schematic assigns reference designators (R? to R1, R2, and so on). Run it before tools that need known references; it does not place or wire anything.",
     {
       schematicPath: z.string().describe("Path to the .kicad_sch file"),
     },
@@ -1307,7 +1315,7 @@ edit_schematic_component and set its value to an empty string.`,
   // Delete wire from schematic
   server.tool(
     "delete_schematic_wire",
-    "Remove a wire from the schematic by start and end coordinates.",
+    "Remove a wire from the schematic by start and end coordinates. Side-effects: Destructive: permanently removes a wire from the .kicad_sch file on disk (no undo). Disambiguation: delete_schematic_wire removes a wire by coordinates. To add a wire use add_schematic_wire; to remove a component use delete_schematic_component.",
     {
       schematicPath: z.string().describe("Path to the .kicad_sch file"),
       start: strictObject({ x: z.number(), y: z.number() }).describe("Wire start position"),
@@ -1344,7 +1352,7 @@ edit_schematic_component and set its value to an empty string.`,
   // Delete net label from schematic
   server.tool(
     "delete_schematic_net_label",
-    "Remove a net label from the schematic.",
+    "Remove a net label from the schematic. Side-effects: Destructive: permanently removes a net label from the .kicad_sch file on disk (no undo). Disambiguation: Use delete_schematic_net_label to remove a net label from the schematic; use add_schematic_net_label instead to add a net label to the schematic.",
     {
       schematicPath: z.string().describe("Path to the .kicad_sch file"),
       netName: z.string().describe("Name of the net label to remove"),
@@ -1384,7 +1392,7 @@ edit_schematic_component and set its value to an empty string.`,
   // Move net label to a new position in the schematic
   server.tool(
     "move_schematic_net_label",
-    "Move a net label (local, global, or hierarchical) to a new position in the schematic. Use currentPosition to disambiguate when multiple labels share the same name.",
+    "Move a net label (local, global, or hierarchical) to a new position in the schematic. Use currentPosition to disambiguate when multiple labels share the same name. Side-effects: Rewrites the .kicad_sch file on disk; the open board is not modified. Disambiguation: move_schematic_net_label moves a net label. To move a symbol use move_schematic_component.",
     {
       schematicPath: z.string().describe("Path to the .kicad_sch file"),
       netName: z.string().describe("Name of the net label to move"),
@@ -1431,7 +1439,7 @@ edit_schematic_component and set its value to an empty string.`,
   // Export schematic to SVG
   server.tool(
     "export_schematic_svg",
-    "Export schematic to SVG format using kicad-cli.",
+    "Export schematic to SVG format using kicad-cli. Side-effects: Writes a schematic SVG to the requested output path; does not modify the open board or project files. Disambiguation: export_schematic_svg is the simple kicad-cli schematic-to-SVG export. For the full option set use export_sch_svg; for a PCB SVG use export_pcb_svg.",
     {
       schematicPath: z.string().describe("Path to the .kicad_sch file"),
       outputPath: z.string().describe("Output SVG file path"),
@@ -1464,7 +1472,7 @@ edit_schematic_component and set its value to an empty string.`,
   // Export schematic to PDF
   server.tool(
     "export_schematic_pdf",
-    "Export schematic to PDF format using kicad-cli.",
+    "Export schematic to PDF format using kicad-cli. Side-effects: Writes a schematic PDF to the requested output path; does not modify the open board or project files. Disambiguation: export_schematic_pdf is the simple kicad-cli schematic-to-PDF export. For the full option set use export_sch_pdf; for a PCB PDF use export_pcb_pdf.",
     {
       schematicPath: z.string().describe("Path to the .kicad_sch file"),
       outputPath: z.string().describe("Output PDF file path"),
@@ -1497,13 +1505,14 @@ edit_schematic_component and set its value to an empty string.`,
   // Get schematic view (rasterized image)
   server.tool(
     "get_schematic_view",
-    "Return a rasterized image of the schematic (PNG by default, or SVG). Uses kicad-cli to export SVG, then converts to PNG via cairosvg. Use this for visual feedback after placing or wiring components.",
+    "Return a rasterized image of the schematic (PNG by default, or SVG). Uses kicad-cli to export SVG, then converts to PNG via cairosvg. Use this for visual feedback after placing or wiring components. Side-effects: None. Read-only. Disambiguation: get_schematic_view renders the WHOLE schematic as an image. For a cropped region use get_schematic_view_region; for the PCB use get_board_2d_view.",
     {
       schematicPath: z.string().describe("Path to the .kicad_sch file"),
       format: z.enum(["png", "svg"]).optional().describe("Output format (default: png)"),
       width: z.number().optional().describe("Image width in pixels (default: 1200)"),
       height: z.number().optional().describe("Image height in pixels (default: 900)"),
     },
+    { readOnlyHint: true },
     async (args: {
       schematicPath: string;
       format?: "png" | "svg";
@@ -1549,7 +1558,7 @@ edit_schematic_component and set its value to an empty string.`,
   // Run Electrical Rules Check (ERC)
   server.tool(
     "run_erc",
-    "Runs the KiCAD Electrical Rules Check (ERC) on a schematic and returns all violations. Use after wiring to verify the schematic before generating a netlist.",
+    "Runs the KiCAD Electrical Rules Check (ERC) on a schematic and returns all violations. Use after wiring to verify the schematic before generating a netlist. Side-effects: Runs ERC on the schematic and returns violations; does not modify any file. Disambiguation: run_erc runs ERC on a SCHEMATIC and returns violations. For PCB DRC use run_drc (or get_drc_violations for current violations); for structural file checks use validate_schematic.",
     {
       schematicPath: z.string().describe("Path to the .kicad_sch schematic file"),
     },
@@ -1594,7 +1603,7 @@ edit_schematic_component and set its value to an empty string.`,
   // Generate netlist
   server.tool(
     "generate_netlist",
-    "Return a structured JSON netlist from the schematic — component list (reference, value, footprint) and net list (net name with all connected component/pin pairs). Use this to inspect or verify connectivity within the conversation. Does not write any file. To export a netlist file in Spice, KiCad XML, Cadstar, or OrcadPCB2 format, use export_netlist instead.",
+    "Return a structured JSON netlist from the schematic — component list (reference, value, footprint) and net list (net name with all connected component/pin pairs). Use this to inspect or verify connectivity within the conversation. Does not write any file. To export a netlist file in Spice, KiCad XML, Cadstar, or OrcadPCB2 format, use export_netlist instead. Side-effects: None. Returns the netlist as JSON; does not write any file. Disambiguation: generate_netlist returns the netlist as JSON for inspection and writes no file. To write a netlist file (Spice, KiCad XML, Cadstar, OrcadPCB2) use export_netlist.",
     {
       schematicPath: z.string().describe("Absolute path to the .kicad_sch schematic file"),
     },
@@ -1642,7 +1651,7 @@ edit_schematic_component and set its value to an empty string.`,
   // Sync schematic to PCB board (equivalent to KiCAD F8 / "Update PCB from Schematic")
   server.tool(
     "sync_schematic_to_board",
-    "Import the schematic netlist into the PCB board — equivalent to pressing F8 in KiCAD (Tools → Update PCB from Schematic). MUST be called after the schematic is complete and before placing or routing components on the PCB. Without this step, the board has no footprints and no net assignments — place_component and route_pad_to_pad will produce an empty, unroutable board.",
+    "Import the schematic netlist into the PCB board — equivalent to pressing F8 in KiCAD (Tools → Update PCB from Schematic). MUST be called after the schematic is complete and before placing or routing components on the PCB. Without this step, the board has no footprints and no net assignments — place_component and route_pad_to_pad will produce an empty, unroutable board. Side-effects: Imports the schematic netlist into the open PCB board in memory (adds and updates footprints and nets); persists only when the board is saved. Disambiguation: sync_schematic_to_board updates the PCB from the schematic (F8). To create a NEW board from a schematic use create_board_from_schematic; for the reverse direction (board to schematic) use backannotate_footprints.",
     {
       schematicPath: z.string().describe("Absolute path to the .kicad_sch schematic file"),
       boardPath: z.string().describe("Absolute path to the .kicad_pcb board file"),
@@ -1666,7 +1675,7 @@ edit_schematic_component and set its value to an empty string.`,
       "starting with '#' (power, ground) are skipped, and every unit of a multi-unit " +
       "symbol is updated. Only the quoted value is rewritten, so field visibility, font " +
       "and position survive. Ambiguous cases are reported under 'conflicts' and left " +
-      "unwritten; footprints with no matching symbol under 'notInSchematic'.",
+      "unwritten; footprints with no matching symbol under 'notInSchematic'." + " Side-effects: Rewrites Footprint fields in the .kicad_sch file on disk from the board; ambiguous cases are reported under conflicts and left unwritten. Disambiguation: backannotate_footprints copies footprint assignments FROM the board INTO the schematic (reverse of sync_schematic_to_board). To update the board from the schematic use sync_schematic_to_board.",
     {
       boardPath: z.string().describe("Absolute path to the .kicad_pcb board file"),
       schematicPath: z
@@ -1703,7 +1712,7 @@ edit_schematic_component and set its value to an empty string.`,
 
   server.tool(
     "create_board_from_schematic",
-    "Create a new .kicad_pcb file from a schematic, then update the PCB from that schematic so footprints and nets are present.",
+    "Create a new .kicad_pcb file from a schematic, then update the PCB from that schematic so footprints and nets are present. Side-effects: Creates a new .kicad_pcb file on disk from the schematic, then updates it from the schematic so footprints and nets are present. Disambiguation: create_board_from_schematic creates a .kicad_pcb FROM a schematic. To update an EXISTING board from a schematic use sync_schematic_to_board; to create a schematic use create_schematic.",
     {
       schematicPath: z.string().describe("Absolute path to the .kicad_sch schematic file"),
       boardPath: z
@@ -1727,7 +1736,7 @@ edit_schematic_component and set its value to an empty string.`,
   // Get a zoomed view of a schematic region
   server.tool(
     "get_schematic_view_region",
-    "Export a cropped region of the schematic as an image (PNG or SVG). Specify bounding box coordinates in schematic mm. Useful for zooming into a specific area to inspect wiring or layout.",
+    "Export a cropped region of the schematic as an image (PNG or SVG). Specify bounding box coordinates in schematic mm. Useful for zooming into a specific area to inspect wiring or layout. Side-effects: None. Read-only. Disambiguation: get_schematic_view_region renders a CROPPED region of the schematic. For the whole schematic use get_schematic_view.",
     {
       schematicPath: z.string().describe("Path to the .kicad_sch schematic file"),
       x1: z.number().describe("Left X coordinate of the region in mm"),
@@ -1738,6 +1747,7 @@ edit_schematic_component and set its value to an empty string.`,
       width: z.number().optional().describe("Output image width in pixels (default: 800)"),
       height: z.number().optional().describe("Output image height in pixels (default: 600)"),
     },
+    { readOnlyHint: true },
     async (args: {
       schematicPath: string;
       x1: number;
@@ -1772,7 +1782,7 @@ edit_schematic_component and set its value to an empty string.`,
   // Find overlapping elements
   server.tool(
     "find_overlapping_elements",
-    "Detect spatially overlapping symbols, wires, and labels in the schematic. Finds duplicate power symbols at the same position, collinear overlapping wires, and labels stacked on top of each other.",
+    "Detect spatially overlapping symbols, wires, and labels in the schematic. Finds duplicate power symbols at the same position, collinear overlapping wires, and labels stacked on top of each other. Side-effects: None. Read-only. Disambiguation: find_overlapping_elements detects spatially overlapping symbols, wires and labels. For dangling wires use find_orphaned_wires; for wires crossing symbols use find_wires_crossing_symbols.",
     {
       schematicPath: z.string().describe("Path to the .kicad_sch schematic file"),
       tolerance: z
@@ -1782,6 +1792,7 @@ edit_schematic_component and set its value to an empty string.`,
           "Distance threshold in mm for label proximity and wire collinearity checks. Symbol overlap uses bounding-box intersection. (default: 0.5)",
         ),
     },
+    { readOnlyHint: true },
     async (args: { schematicPath: string; tolerance?: number }) => {
       const result = await callKicadScript("find_overlapping_elements", args);
       if (result.success) {
@@ -1822,7 +1833,7 @@ edit_schematic_component and set its value to an empty string.`,
   // Get elements in a region
   server.tool(
     "get_elements_in_region",
-    "List all symbols, wires, and labels within a rectangular region of the schematic. Useful for understanding what is in a specific area before modifying it.",
+    "List all symbols, wires, and labels within a rectangular region of the schematic. Useful for understanding what is in a specific area before modifying it. Side-effects: None. Read-only. Disambiguation: get_elements_in_region lists symbols, wires and labels in a rectangular REGION. For the whole schematic use list_schematic_components, list_schematic_wires or list_schematic_labels.",
     {
       schematicPath: z.string().describe("Path to the .kicad_sch schematic file"),
       x1: z.number().describe("Left X coordinate of the region in mm"),
@@ -1830,6 +1841,7 @@ edit_schematic_component and set its value to an empty string.`,
       x2: z.number().describe("Right X coordinate of the region in mm"),
       y2: z.number().describe("Bottom Y coordinate of the region in mm"),
     },
+    { readOnlyHint: true },
     async (args: { schematicPath: string; x1: number; y1: number; x2: number; y2: number }) => {
       const result = await callKicadScript("get_elements_in_region", args);
       if (result.success) {
@@ -1873,10 +1885,11 @@ edit_schematic_component and set its value to an empty string.`,
   // Find wires crossing symbols
   server.tool(
     "find_wires_crossing_symbols",
-    "Find all wires that cross over component symbol bodies. Wires passing over symbols are unacceptable in schematics — they indicate routing mistakes where a wire was drawn across a component instead of around it.",
+    "Find all wires that cross over component symbol bodies. Wires passing over symbols are unacceptable in schematics — they indicate routing mistakes where a wire was drawn across a component instead of around it. Side-effects: None. Read-only. Disambiguation: find_wires_crossing_symbols finds wires crossing symbol bodies. For dangling wires use find_orphaned_wires; for overlaps use find_overlapping_elements.",
     {
       schematicPath: z.string().describe("Path to the .kicad_sch schematic file"),
     },
+    { readOnlyHint: true },
     async (args: { schematicPath: string }) => {
       const result = await callKicadScript("find_wires_crossing_symbols", args);
       if (result.success) {
@@ -1902,10 +1915,11 @@ edit_schematic_component and set its value to an empty string.`,
     "Returns all net labels in the schematic that are not connected to any component pin. " +
       "A label is 'floating' when no component pin falls on the wire-network reachable from the " +
       "label's position. Floating labels indicate misplaced or off-grid labels that cause ERC errors. " +
-      "Does not require the KiCAD UI to be running.",
+      "Does not require the KiCAD UI to be running." + " Side-effects: None. Read-only. Disambiguation: list_floating_labels lists labels NOT connected to any pin. For all labels use list_schematic_labels.",
     {
       schematicPath: z.string().describe("Path to the .kicad_sch schematic file"),
     },
+    { readOnlyHint: true },
     async (args: { schematicPath: string }) => {
       const result = await callKicadScript("list_floating_labels", args);
       if (result.success) {
@@ -1933,10 +1947,11 @@ edit_schematic_component and set its value to an empty string.`,
     "find_orphaned_wires",
     "Find wire segments with at least one dangling endpoint — not connected to a component pin, " +
       "net label, or another wire. Orphaned wires cause ERC 'wire end unconnected' errors. " +
-      "Does not require the KiCad UI to be running.",
+      "Does not require the KiCad UI to be running." + " Side-effects: None. Read-only. Disambiguation: find_orphaned_wires finds wire segments with a dangling endpoint. For wires crossing symbols use find_wires_crossing_symbols; for overlapping elements use find_overlapping_elements.",
     {
       schematicPath: z.string().describe("Path to the .kicad_sch schematic file"),
     },
+    { readOnlyHint: true },
     async (args: { schematicPath: string }) => {
       const result = await callKicadScript("find_orphaned_wires", args);
       if (result.success) {
@@ -1966,7 +1981,7 @@ edit_schematic_component and set its value to an empty string.`,
     "Snap schematic element coordinates to the nearest grid point. " +
       "KiCAD uses exact integer matching for connectivity, so off-grid coordinates cause wires " +
       "that look connected to fail ERC checks. " +
-      "Modifies the .kicad_sch file in place. Does not require the KiCAD UI to be running.",
+      "Modifies the .kicad_sch file in place. Does not require the KiCAD UI to be running." + " Side-effects: Rewrites the .kicad_sch file on disk; the open board is not modified. Disambiguation: snap_to_grid snaps schematic coordinates to the grid (whole-file rewrite). To REPORT off-grid coordinates (and optionally fix with byte-exact splices) use lint_offgrid.",
     {
       schematicPath: z.string().describe("Path to the .kicad_sch schematic file"),
       gridSize: z
@@ -2006,7 +2021,7 @@ edit_schematic_component and set its value to an empty string.`,
       "endpoint can poison junction placement for a whole sheet. Unlike snap_to_grid " +
       "(whole-file rewrite), fixes here are byte-exact text splices that preserve file " +
       "formatting; (lib_symbols) content and property field positions are never touched. " +
-      "Offenders more than 0.5 mm off-grid are reported as NEEDS HUMAN and never auto-snapped.",
+      "Offenders more than 0.5 mm off-grid are reported as NEEDS HUMAN and never auto-snapped." + " Side-effects: None by default; reports off-grid coordinates. With fix=true, applies byte-exact text splices to the .kicad_sch file on disk. Disambiguation: lint_offgrid REPORTS off-grid coordinates and optionally fixes them with byte-exact splices (fix=true). Unlike snap_to_grid (whole-file rewrite), fixes preserve file formatting; for cosmetic cleanup use lint_schematic_cosmetic.",
     {
       schematicPath: z.string().describe("Path to the .kicad_sch schematic file"),
       fix: z.boolean().optional().describe("Snap offenders in place (default false: report only)"),
@@ -2046,12 +2061,13 @@ edit_schematic_component and set its value to an empty string.`,
     "get_net_at_point",
     "Returns the net name at a given (x, y) coordinate in a schematic, or null if no net label " +
       "or wire endpoint is present at that position. Faster than get_pin_net when you only need " +
-      "the net name at a known coordinate and don't need pin traversal.",
+      "the net name at a known coordinate and don't need pin traversal." + " Side-effects: None. Read-only. Disambiguation: get_net_at_point returns the net name at an (x, y) point in the schematic. For a net full connection list use get_net_connections; for wires and pins at a point use get_wire_connections.",
     {
       schematicPath: z.string().describe("Path to the schematic file (.kicad_sch)"),
       x: z.number().describe("X coordinate in mm"),
       y: z.number().describe("Y coordinate in mm"),
     },
+    { readOnlyHint: true },
     async (args: { schematicPath: string; x: number; y: number }) => {
       const result = await callKicadScript("get_net_at_point", args);
       if (result.success) {
@@ -2088,7 +2104,7 @@ edit_schematic_component and set its value to an empty string.`,
     "Add a hierarchical label (sheet interface port) to a sub-sheet schematic. " +
       "Hierarchical labels are the connection points that link a sub-sheet to its " +
       "parent via sheet pins. The label text must exactly match the corresponding " +
-      "sheet pin name.",
+      "sheet pin name." + " Side-effects: Rewrites the .kicad_sch file on disk; the open board is not modified. Disambiguation: add_schematic_hierarchical_label adds a hierarchical label INSIDE a sub-sheet (the sheet port). For the parent-side pin use add_sheet_pin; for a plain net label use add_schematic_net_label.",
     {
       schematicPath: z.string().describe("Path to the sub-sheet .kicad_sch file"),
       text: z.string().describe("Label text (e.g. 'SD_CLK') — must match the sheet pin name"),
@@ -2135,7 +2151,7 @@ edit_schematic_component and set its value to an empty string.`,
     "list_schematic_texts",
     "List all free-form text annotations (notes, headings, documentation strings) in the schematic. " +
       "Returns position, angle, font size, bold/italic flags, and justification for each text element. " +
-      "Optionally filter by a substring match on the text content.",
+      "Optionally filter by a substring match on the text content." + " Side-effects: None. Read-only. Disambiguation: list_schematic_texts lists free-form text annotations. For net labels use list_schematic_labels.",
     {
       schematicPath: z.string().describe("Path to the .kicad_sch file"),
       text: z
@@ -2143,6 +2159,7 @@ edit_schematic_component and set its value to an empty string.`,
         .optional()
         .describe("Case-insensitive substring filter — only return texts containing this string"),
     },
+    { readOnlyHint: true },
     async (args: { schematicPath: string; text?: string }) => {
       const result = await callKicadScript("list_schematic_texts", args);
       if (result.success) {
@@ -2188,7 +2205,7 @@ edit_schematic_component and set its value to an empty string.`,
     "Add a free-form text annotation to the schematic. " +
       "Use this to add notes, labels, section headings, or documentation strings " +
       "directly on the schematic canvas. Unlike net labels, text annotations have " +
-      "no electrical significance.",
+      "no electrical significance." + " Side-effects: Rewrites the .kicad_sch file on disk; the open board is not modified. Disambiguation: add_schematic_text adds free-form TEXT (no electrical meaning). For a net label use add_schematic_net_label; for PCB text use add_board_text.",
     {
       schematicPath: z.string().describe("Path to the .kicad_sch file"),
       text: z.string().describe("Text content to display"),
@@ -2243,7 +2260,7 @@ edit_schematic_component and set its value to an empty string.`,
     "add_sheet_pin",
     "Add a pin to a sheet symbol block on the parent schematic. Sheet pins are the " +
       "parent-side connection points that correspond to hierarchical labels in the " +
-      "sub-sheet. The pinName must exactly match a hierarchical_label in the sub-sheet.",
+      "sub-sheet. The pinName must exactly match a hierarchical_label in the sub-sheet." + " Side-effects: Rewrites the .kicad_sch file on disk; the open board is not modified. Disambiguation: add_sheet_pin adds a pin to a sheet block on the PARENT schematic. For the sub-sheet-side label use add_schematic_hierarchical_label.",
     {
       schematicPath: z.string().describe("Path to the PARENT .kicad_sch file"),
       sheetName: z

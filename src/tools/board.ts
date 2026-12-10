@@ -26,7 +26,7 @@ export function registerBoardTools(server: McpServer, callKicadScript: CommandFu
   // ------------------------------------------------------
   server.tool(
     "set_board_size",
-    "Set the PCB board dimensions (width and height) in the specified unit.",
+    "Set the PCB board dimensions (width and height) in the specified unit. Side-effects: Modifies the open board in memory; persists only when the board is saved (save_project/save_board). Does not write any file by itself. Disambiguation: set_board_size sets board width and height. To change the outline SHAPE use replace_board_outline; to read the board bounds use get_board_extents.",
     {
       width: z.number().describe("Board width"),
       height: z.number().describe("Board height"),
@@ -65,7 +65,7 @@ export function registerBoardTools(server: McpServer, callKicadScript: CommandFu
       "The aux origin is the datum used by export_drill's drillOrigin:'plot' option and " +
       "by pick-and-place / plot exports with useAuxOrigin. File-based (LoadBoard -> " +
       "SaveBoard): if the board is open in the KiCad GUI, a later GUI save will overwrite " +
-      "this edit.",
+      "this edit." + " Side-effects: Rewrites the .kicad_pcb file on disk (LoadBoard then SaveBoard). Disambiguation: set_board_origin SETS the aux and grid origin (file-based rewrite). To read the origin use get_board_origin.",
     {
       boardPath: z.string().describe("Path to the .kicad_pcb file"),
       type: z
@@ -91,10 +91,11 @@ export function registerBoardTools(server: McpServer, callKicadScript: CommandFu
 
   server.tool(
     "get_board_origin",
-    "Read back the auxiliary (drill/place) origin and grid origin of a .kicad_pcb in mm.",
+    "Read back the auxiliary (drill/place) origin and grid origin of a .kicad_pcb in mm. Side-effects: None. Read-only. Disambiguation: get_board_origin READS the aux and grid origin. To SET the origin use set_board_origin.",
     {
       boardPath: z.string().describe("Path to the .kicad_pcb file"),
     },
+    { readOnlyHint: true },
     async (args) => {
       const result = await callKicadScript("get_board_origin", args);
       return {
@@ -113,7 +114,7 @@ export function registerBoardTools(server: McpServer, callKicadScript: CommandFu
   // ------------------------------------------------------
   server.tool(
     "add_layer",
-    "Add a new copper or technical layer to the PCB stackup.",
+    "Add a new copper or technical layer to the PCB stackup. Side-effects: Modifies the open board in memory; persists only when the board is saved (save_project/save_board). Does not write any file by itself. Disambiguation: add_layer adds a layer to the stackup. To list layers use get_layer_list; to set the active layer use set_active_layer.",
     {
       name: z.string().describe("Layer name"),
       type: z.enum(["copper", "technical", "user", "signal"]).describe("Layer type"),
@@ -145,7 +146,7 @@ export function registerBoardTools(server: McpServer, callKicadScript: CommandFu
   // ------------------------------------------------------
   server.tool(
     "set_active_layer",
-    "Set the currently active PCB layer by name (e.g. F.Cu, B.Cu).",
+    "Set the currently active PCB layer by name (e.g. F.Cu, B.Cu). Side-effects: Modifies the open board in memory; persists only when the board is saved (save_project/save_board). Does not write any file by itself. Disambiguation: set_active_layer only changes the active layer selection. To add a layer use add_layer; to list layers use get_layer_list.",
     {
       layer: z.string().describe("Layer name to set as active"),
     },
@@ -169,8 +170,9 @@ export function registerBoardTools(server: McpServer, callKicadScript: CommandFu
   // ------------------------------------------------------
   server.tool(
     "get_board_info",
-    "Retrieve general information about the current PCB board (dimensions, layer count, DRC status).",
+    "Retrieve general information about the current PCB board (dimensions, layer count, DRC status). Side-effects: None. Read-only. Disambiguation: get_board_info reports PCB board info (dimensions, layers, DRC status). For PROJECT info use get_project_info; for the component list use get_component_list.",
     {},
+    { readOnlyHint: true },
     async () => {
       logger.debug("Getting board information");
       const result = await callKicadScript("get_board_info", {});
@@ -191,8 +193,9 @@ export function registerBoardTools(server: McpServer, callKicadScript: CommandFu
   // ------------------------------------------------------
   server.tool(
     "get_layer_list",
-    "Return the list of all layers defined in the current PCB board.",
+    "Return the list of all layers defined in the current PCB board. Side-effects: None. Read-only. Disambiguation: get_layer_list lists board layers. To add a layer use add_layer.",
     {},
+    { readOnlyHint: true },
     async () => {
       logger.debug("Getting layer list");
       const result = await callKicadScript("get_layer_list", {});
@@ -213,7 +216,7 @@ export function registerBoardTools(server: McpServer, callKicadScript: CommandFu
   // ------------------------------------------------------
   server.tool(
     "add_board_outline",
-    "Draw the PCB board outline (Edge.Cuts layer) as a rectangle, rounded rectangle, circle or polygon.",
+    "Draw the PCB board outline (Edge.Cuts layer) as a rectangle, rounded rectangle, circle or polygon. Side-effects: Modifies the open board in memory; persists only when the board is saved (save_project/save_board). Does not write any file by itself. Disambiguation: add_board_outline draws a NEW board outline. To replace the existing outline use replace_board_outline; to delete all Edge.Cuts graphics use clear_board_outline.",
     {
       shape: z
         .enum(["rectangle", "circle", "polygon", "rounded_rectangle"])
@@ -265,7 +268,7 @@ export function registerBoardTools(server: McpServer, callKicadScript: CommandFu
 
   server.tool(
     "clear_board_outline",
-    "Delete all Edge.Cuts graphics from the current PCB board.",
+    "Delete all Edge.Cuts graphics from the current PCB board. Side-effects: Destructive: deletes all Edge.Cuts graphics from the open board in memory (no undo); persists only when the board is saved. Disambiguation: clear_board_outline DELETES all Edge.Cuts graphics (destructive). To replace the outline use replace_board_outline.",
     {},
     async () => {
       logger.debug("Clearing board outline");
@@ -276,9 +279,9 @@ export function registerBoardTools(server: McpServer, callKicadScript: CommandFu
 
   server.tool(
     "replace_board_outline",
-    "Replace the current Edge.Cuts board outline with a rectangle, rounded rectangle, circle or polygon.",
+    "Replace the current Edge.Cuts board outline with a rectangle, rounded rectangle, circle or polygon. Side-effects: Modifies the open board in memory; persists only when the board is saved (save_project/save_board). Does not write any file by itself. Disambiguation: replace_board_outline REPLACES the current Edge.Cuts outline. To draw the first outline use add_board_outline; to delete all Edge.Cuts graphics use clear_board_outline.",
     {
-      shape: z.enum(["rectangle", "circle", "polygon", "rounded_rectangle"]),
+      shape: z.enum(["rectangle", "circle", "polygon", "rounded_rectangle"]).describe("Outline shape"),
       params: strictObject({
         width: z.number().optional(),
         height: z.number().optional(),
@@ -290,7 +293,7 @@ export function registerBoardTools(server: McpServer, callKicadScript: CommandFu
         centerX: z.number().optional(),
         centerY: z.number().optional(),
         unit: z.enum(["mm", "mil", "inch"]).optional(),
-      }),
+      }).describe("Shape dimensions: width/height for rectangles, radius for circles, points for polygons"),
     },
     async ({ shape, params }) => {
       logger.debug(`Replacing board outline with ${shape}`);
@@ -301,10 +304,11 @@ export function registerBoardTools(server: McpServer, callKicadScript: CommandFu
 
   server.tool(
     "list_graphics",
-    "List PCB graphic/drawing items such as gr_line, gr_arc, gr_rect, gr_text and dimensions.",
+    "List PCB graphic/drawing items such as gr_line, gr_arc, gr_rect, gr_text and dimensions. Side-effects: None. Read-only. Disambiguation: list_graphics lists PCB graphic items. To update one by UUID use update_graphic; to delete one use delete_graphic.",
     {
       layer: z.string().optional().describe("Optional layer filter, e.g. Edge.Cuts or F.SilkS"),
     },
+    { readOnlyHint: true },
     async ({ layer }) => {
       const result = await callKicadScript("list_graphics", { layer });
       return { content: [{ type: "text", text: JSON.stringify(result) }] };
@@ -313,7 +317,7 @@ export function registerBoardTools(server: McpServer, callKicadScript: CommandFu
 
   server.tool(
     "delete_graphic",
-    "Delete a PCB graphic/drawing item by UUID.",
+    "Delete a PCB graphic/drawing item by UUID. Side-effects: Destructive: permanently removes a graphic item from the open board in memory (no undo); persists only when the board is saved. Disambiguation: delete_graphic deletes ONE graphic by UUID (destructive). To delete ALL Edge.Cuts graphics use clear_board_outline; to list graphics use list_graphics.",
     {
       uuid: z.string().describe("KiCad UUID of the graphic item"),
     },
@@ -325,17 +329,17 @@ export function registerBoardTools(server: McpServer, callKicadScript: CommandFu
 
   server.tool(
     "update_graphic",
-    "Update common properties of a PCB graphic/drawing item by UUID.",
+    "Update common properties of a PCB graphic/drawing item by UUID. Side-effects: Modifies the open board in memory; persists only when the board is saved (save_project/save_board). Does not write any file by itself. Disambiguation: update_graphic updates a graphic's properties by UUID. To list graphics use list_graphics; to delete one use delete_graphic.",
     {
-      uuid: z.string(),
-      layer: z.string().optional(),
-      width: z.number().optional(),
-      unit: z.enum(["mm", "mil", "inch"]).optional(),
-      start: strictObject({ x: z.number(), y: z.number() }).optional(),
-      end: strictObject({ x: z.number(), y: z.number() }).optional(),
-      center: strictObject({ x: z.number(), y: z.number() }).optional(),
-      position: strictObject({ x: z.number(), y: z.number() }).optional(),
-      text: z.string().optional(),
+      uuid: z.string().describe("KiCad UUID of the graphic item"),
+      layer: z.string().optional().describe("Layer the graphic lives on (e.g. Edge.Cuts, F.SilkS)"),
+      width: z.number().optional().describe("Line width in mm"),
+      unit: z.enum(["mm", "mil", "inch"]).optional().describe("Unit of measurement"),
+      start: strictObject({ x: z.number(), y: z.number() }).optional().describe("Start point {x, y} for line/arc graphics"),
+      end: strictObject({ x: z.number(), y: z.number() }).optional().describe("End point {x, y} for line/arc graphics"),
+      center: strictObject({ x: z.number(), y: z.number() }).optional().describe("Center point {x, y} for arc/circle graphics"),
+      position: strictObject({ x: z.number(), y: z.number() }).optional().describe("Position {x, y} for text/dimension graphics"),
+      text: z.string().optional().describe("Text content for gr_text graphics"),
     },
     async (args) => {
       const result = await callKicadScript("update_graphic", args);
@@ -348,7 +352,7 @@ export function registerBoardTools(server: McpServer, callKicadScript: CommandFu
   // ------------------------------------------------------
   server.tool(
     "add_mounting_hole",
-    "Place a mounting hole (NPTH or PTH) at the specified position on the PCB.",
+    "Place a mounting hole (NPTH or PTH) at the specified position on the PCB. Side-effects: Modifies the open board in memory; persists only when the board is saved (save_project/save_board). Does not write any file by itself. Disambiguation: add_mounting_hole places a mounting hole. For a via use add_via; for a copper zone use add_zone.",
     {
       position: z
         .object({
@@ -384,7 +388,7 @@ export function registerBoardTools(server: McpServer, callKicadScript: CommandFu
   // ------------------------------------------------------
   server.tool(
     "add_board_text",
-    "Add a text label to a PCB layer (e.g. silkscreen, fab, courtyard).",
+    "Add a text label to a PCB layer (e.g. silkscreen, fab, courtyard). Side-effects: Modifies the open board in memory; persists only when the board is saved (save_project/save_board). Does not write any file by itself. Disambiguation: add_board_text adds a text label to a PCB layer. For SCHEMATIC text use add_schematic_text; to move footprint text use move_footprint_text.",
     {
       text: z.string().describe("Text content"),
       position: z
@@ -428,7 +432,7 @@ export function registerBoardTools(server: McpServer, callKicadScript: CommandFu
   // ------------------------------------------------------
   server.tool(
     "add_zone",
-    "Create a copper fill zone (pour) on a PCB layer for a specified net.",
+    "Create a copper fill zone (pour) on a PCB layer for a specified net. Side-effects: Modifies the open board in memory; persists only when the board is saved (save_project/save_board). Does not write any file by itself. Disambiguation: add_zone creates a copper fill zone with explicit points. For a ground or power plane pour use add_copper_pour; to refill existing zones use refill_zones.",
     {
       layer: z.string().describe("Layer for the zone"),
       net: z.string().describe("Net name for the zone"),
@@ -476,10 +480,11 @@ export function registerBoardTools(server: McpServer, callKicadScript: CommandFu
   // ------------------------------------------------------
   server.tool(
     "get_board_extents",
-    "Return the bounding box (min/max X and Y) of all objects on the current PCB board.",
+    "Return the bounding box (min/max X and Y) of all objects on the current PCB board. Side-effects: None. Read-only. Disambiguation: get_board_extents returns the bounding box of all objects on the board. For board dimensions use get_board_info; for the origin use get_board_origin.",
     {
       unit: z.enum(["mm", "mil", "inch"]).optional().describe("Unit of measurement for the result"),
     },
+    { readOnlyHint: true },
     async ({ unit }) => {
       logger.debug("Getting board extents");
       const result = await callKicadScript("get_board_extents", { unit });
@@ -507,7 +512,7 @@ export function registerBoardTools(server: McpServer, callKicadScript: CommandFu
       '  "inline" (default) — PNG/JPG rendered as an image visible to Claude; SVG returned as text.',
       '  "file" — image written next to the .kicad_pcb as <board>_2d_view.<ext>; filePath is returned.',
       "Use file mode for large boards to avoid MCP message-size limits.",
-    ].join(" "),
+    ].join(" ") + " Side-effects: None in inline mode (default; the image is returned directly). With responseMode=file, writes <board>_2d_view.<ext> next to the .kicad_pcb. Disambiguation: get_board_2d_view renders the PCB as an image. For a SCHEMATIC image use get_schematic_view (or get_schematic_view_region for a crop).",
     {
       pcbPath: z
         .string()
@@ -529,6 +534,7 @@ export function registerBoardTools(server: McpServer, callKicadScript: CommandFu
           '"inline" (default): image returned directly; "file": written to disk, filePath returned',
         ),
     },
+    { readOnlyHint: true },
     async ({ pcbPath, layers, width, height, format, responseMode }) => {
       logger.debug("Getting 2D board view");
       const result = await callKicadScript("get_board_2d_view", {
@@ -585,7 +591,7 @@ export function registerBoardTools(server: McpServer, callKicadScript: CommandFu
   // Import SVG logo onto PCB layer (silkscreen)
   server.tool(
     "import_svg_logo",
-    "Imports an SVG file as filled graphic polygons onto a KiCAD PCB layer (default F.SilkS / front silkscreen). Curves are linearised automatically. Ideal for placing a company or project logo on the board.",
+    "Imports an SVG file as filled graphic polygons onto a KiCAD PCB layer (default F.SilkS / front silkscreen). Curves are linearised automatically. Ideal for placing a company or project logo on the board. Side-effects: Modifies the open board in memory; persists only when the board is saved (save_project/save_board). Does not write any file by itself. Disambiguation: import_svg_logo imports an SVG as filled graphics onto a PCB layer. For a 3D model use import_3d_model; for a vendor PCB file use import_pcb.",
     {
       pcbPath: z.string().describe("Path to the .kicad_pcb file"),
       svgPath: z.string().describe("Path to the SVG logo file"),

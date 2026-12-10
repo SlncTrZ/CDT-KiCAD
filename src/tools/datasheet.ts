@@ -25,7 +25,7 @@ The URL is then visible in KiCAD's footprint browser, symbol properties dialog,
 and any tool that reads the standard KiCAD Datasheet field.
 No API key or internet lookup required – the URL is constructed directly.
 
-Use dry_run=true to preview changes without writing.`,
+Use dry_run=true to preview changes without writing. Side-effects: Fills missing Datasheet fields in the .kicad_sch file on disk from LCSC part numbers; does not change components or nets. Disambiguation: enrich_datasheets WRITES missing Datasheet URLs into a schematic from LCSC numbers. To look up one URL without editing use get_datasheet_url.`,
     {
       schematic_path: z.string().describe("Path to the .kicad_sch file to enrich"),
       dry_run: z
@@ -83,12 +83,13 @@ Returns the direct PDF URL and product page URL.
 No network request – URL is constructed from the LCSC number alone.
 
 Example: get_datasheet_url("C179739")
-→ https://www.lcsc.com/datasheet/C179739.pdf`,
+→ https://www.lcsc.com/datasheet/C179739.pdf. Side-effects: None. Read-only. Disambiguation: get_datasheet_url returns the LCSC datasheet URL (constructed, no network request). To fill missing datasheet URLs into a schematic use enrich_datasheets.`,
     {
       lcsc: z
         .string()
         .describe('LCSC part number, with or without "C" prefix (e.g. "C179739" or "179739")'),
     },
+    { readOnlyHint: true },
     async (args: { lcsc: string }) => {
       const result = await callKicadScript("get_datasheet_url", { lcsc: args.lcsc });
       if (result.success) {

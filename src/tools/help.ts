@@ -203,8 +203,9 @@ export function registerHelpTools(server: McpServer, getBackendInfo?: BackendInf
 
   server.tool(
     "help",
-    "Read-only operating contract for the kicad provider: versions, authentication, capabilities and the complete usage guide. Call first; no side effects.",
+    "Read-only operating contract for the kicad provider: versions, authentication, capabilities and the complete usage guide. Call first; no side effects. Side-effects: None. Read-only. Disambiguation: help is the documented discovery control (single-word name exception): it serves this operating guide. For live provider state use system_status; for the machine-readable capability map use system_capabilities.",
     {},
+    { readOnlyHint: true },
     async () => {
       const content = readGuide();
       const result = {
@@ -225,8 +226,9 @@ export function registerHelpTools(server: McpServer, getBackendInfo?: BackendInf
 
   server.tool(
     "system_status",
-    "Read-only liveness report: provider versions, transport mode, guide availability and best-effort KiCAD backend state. No side effects.",
+    "Read-only liveness report: provider versions, transport mode, guide availability and best-effort KiCAD backend state. No side effects. Side-effects: None. Read-only. Disambiguation: system_status reports live liveness and backend state. For the static operating guide use help; for the capability map use system_capabilities.",
     {},
+    { readOnlyHint: true },
     async () => {
       let backend: unknown = "unknown (call get_backend_state for live backend detail)";
       if (getBackendInfo) {
@@ -253,8 +255,9 @@ export function registerHelpTools(server: McpServer, getBackendInfo?: BackendInf
 
   server.tool(
     "system_capabilities",
-    "Read-only machine-readable capability map separating implementation from live availability. Preflight before mutating tools. No side effects.",
+    "Read-only machine-readable capability map separating implementation from live availability. Preflight before mutating tools. No side effects. Side-effects: None. Read-only. Disambiguation: system_capabilities returns the machine-readable capability map. For the human-readable guide use help; for live liveness use system_status.",
     {},
+    { readOnlyHint: true },
     async () => {
       let backendInfo: unknown = null;
       if (getBackendInfo) {

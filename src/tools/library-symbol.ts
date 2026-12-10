@@ -41,7 +41,7 @@ export function registerSymbolLibraryTools(server: McpServer, callKicadScript: F
   // List available symbol libraries
   server.tool(
     "list_symbol_libraries",
-    "List all available KiCAD symbol libraries from global sym-lib-table, plus the project's sym-lib-table when projectPath (or any related file) is supplied or a project has been opened.",
+    "List all available KiCAD symbol libraries from global sym-lib-table, plus the project's sym-lib-table when projectPath (or any related file) is supplied or a project has been opened. Side-effects: None. Read-only. Disambiguation: list_symbol_libraries lists symbol LIBRARIES. To list symbols IN a library use list_library_symbols or list_symbols_in_library; to search symbols use search_symbols.",
     {
       projectPath: z
         .string()
@@ -50,6 +50,7 @@ export function registerSymbolLibraryTools(server: McpServer, callKicadScript: F
           "Optional: project directory or .kicad_pro/.kicad_pcb/.kicad_sch path. Including this exposes project-scope sym-lib-table libraries.",
         ),
     },
+    { readOnlyHint: true },
     async (args: { projectPath?: string }) => {
       const result = await callKicadScript("list_symbol_libraries", args);
       if (result.success && result.libraries) {
@@ -89,7 +90,7 @@ sub-unit via pure text insertion (formatting preserved, render-neutral).
 Works on standalone .kicad_sym libraries and on the embedded (lib_symbols)
 block of a .kicad_sch. Idempotent; already-wrapped and extends-derived
 symbols are skipped. Dry-run by default — files are edited in place, so
-keep them under version control before repairing.`,
+keep them under version control before repairing. Side-effects: Rewrites flat vendor symbols into proper sub-unit structure in the .kicad_sym file on disk (dryRun=true previews without writing). Disambiguation: repair_flat_symbols repairs flat vendor symbols so schematic tools can parse them. To validate a library file use validate_symbol_library.`,
     {
       path: z.string().describe(".kicad_sym library or .kicad_sch schematic to repair"),
       dryRun: z
@@ -131,7 +132,7 @@ keep them under version control before repairing.`,
 Searches by: symbol name, LCSC ID, description, manufacturer, MPN, category.
 Use this to find components already in your local libraries (e.g., JLCPCB-KiCad-Library).
 
-Returns symbol references that can be used directly in schematics.`,
+Returns symbol references that can be used directly in schematics. Side-effects: None. Read-only. Disambiguation: search_symbols searches local symbol LIBRARIES by pattern. For footprints use search_footprints; for JLCPCB parts use search_jlcpcb_parts.`,
     {
       query: z.string().describe("Search query (e.g., 'ESP32', 'STM32F103', 'C8734' for LCSC ID)"),
       library: z
@@ -146,6 +147,7 @@ Returns symbol references that can be used directly in schematics.`,
           "Optional: project directory or .kicad_pro/.kicad_pcb/.kicad_sch path so project-scope sym-lib-table libraries are searched too.",
         ),
     },
+    { readOnlyHint: true },
     async (args: { query: string; library?: string; limit?: number; projectPath?: string }) => {
       const result = await callKicadScript("search_symbols", args);
       if (result.success && result.symbols) {
@@ -193,7 +195,7 @@ Returns symbol references that can be used directly in schematics.`,
   // List symbols in a specific library
   server.tool(
     "list_library_symbols",
-    "List all symbols in a specific KiCAD symbol library (global or project-scope when projectPath is supplied or a project has been opened).",
+    "List all symbols in a specific KiCAD symbol library (global or project-scope when projectPath is supplied or a project has been opened). Side-effects: None. Read-only. Disambiguation: list_library_symbols lists symbols in ONE library (with project scope). For all libraries use list_symbol_libraries; for names only in a file use list_symbols_in_library.",
     {
       library: z.string().describe("Library name (e.g., 'Device', 'PCM_JLCPCB-MCUs')"),
       projectPath: z
@@ -203,6 +205,7 @@ Returns symbol references that can be used directly in schematics.`,
           "Optional: project directory or .kicad_pro/.kicad_pcb/.kicad_sch path to resolve project-scope libraries.",
         ),
     },
+    { readOnlyHint: true },
     async (args: { library: string; projectPath?: string }) => {
       const result = await callKicadScript("list_library_symbols", args);
       if (result.success && result.symbols) {
@@ -237,7 +240,7 @@ Returns symbol references that can be used directly in schematics.`,
   // Get detailed information about a specific symbol
   server.tool(
     "get_symbol_info",
-    "Get detailed information about a specific symbol (global or project-scope when projectPath is supplied or a project has been opened).",
+    "Get detailed information about a specific symbol (global or project-scope when projectPath is supplied or a project has been opened). Side-effects: None. Read-only. Disambiguation: get_symbol_info returns detail for ONE symbol. For footprints use get_footprint_info; to list symbols use list_library_symbols.",
     {
       symbol: z
         .string()
@@ -249,6 +252,7 @@ Returns symbol references that can be used directly in schematics.`,
           "Optional: project directory or .kicad_pro/.kicad_pcb/.kicad_sch path so project-scope libraries are searched.",
         ),
     },
+    { readOnlyHint: true },
     async (args: { symbol: string; projectPath?: string }) => {
       const result = await callKicadScript("get_symbol_info", args);
       if (result.success && result.symbol_info) {
@@ -292,7 +296,7 @@ Returns symbol references that can be used directly in schematics.`,
   // List pins for a symbol from the library (no schematic needed)
   server.tool(
     "list_symbol_pins",
-    "Return pin names, numbers, and types for a symbol directly from the library — no schematic required. Use this before add_schematic_component to discover pins for connect_to_net calls. Each pin has 'number' (e.g. '1', 'A5') and 'name' (e.g. 'FB', 'GND') — connect_to_net accepts either. Pass schematicPath to resolve project-local symbols. Returns close-match suggestions if the symbol name is slightly wrong.",
+    "Return pin names, numbers, and types for a symbol directly from the library — no schematic required. Use this before add_schematic_component to discover pins for connect_to_net calls. Each pin has 'number' (e.g. '1', 'A5') and 'name' (e.g. 'FB', 'GND') — connect_to_net accepts either. Pass schematicPath to resolve project-local symbols. Returns close-match suggestions if the symbol name is slightly wrong. Side-effects: None. Read-only. Disambiguation: list_symbol_pins lists pins for ONE symbol from the library. For many symbols use batch_list_symbol_pins; for post-placement pin coordinates use get_schematic_pin_locations; to change pin types use set_symbol_pin_type.",
     {
       symbol: z
         .string()
@@ -302,6 +306,7 @@ Returns symbol references that can be used directly in schematics.`,
         .optional()
         .describe("Path to .kicad_sch — enables project-local sym-lib-table lookup"),
     },
+    { readOnlyHint: true },
     async (args: { symbol: string; schematicPath?: string }) => {
       const result = await callKicadScript("list_symbol_pins", args);
       if (result.success) {
@@ -339,7 +344,7 @@ Returns symbol references that can be used directly in schematics.`,
   // List pins for multiple symbols in one call
   server.tool(
     "batch_list_symbol_pins",
-    "Return pin names, numbers, types, and symbol-local coordinates for multiple symbols in a single call. Use instead of calling list_symbol_pins repeatedly when placing a subcircuit — saves 5–10 round-trips. Each result includes pins (with x/y/angle in symbol-local coords, Y-up per KiCAD lib convention) and body_bbox (bounding box of pin envelope ±1.27mm, symbol-local coords). IMPORTANT: coordinates are symbol-local (Y-up, pre-rotation); after placement use get_schematic_pin_locations for post-rotation schematic coordinates. Set compact=true for simple 2-pin passives (Device:R/C/L) to get just pin_count, body_bbox, and is_symmetric.",
+    "Return pin names, numbers, types, and symbol-local coordinates for multiple symbols in a single call. Use instead of calling list_symbol_pins repeatedly when placing a subcircuit — saves 5–10 round-trips. Each result includes pins (with x/y/angle in symbol-local coords, Y-up per KiCAD lib convention) and body_bbox (bounding box of pin envelope ±1.27mm, symbol-local coords). IMPORTANT: coordinates are symbol-local (Y-up, pre-rotation); after placement use get_schematic_pin_locations for post-rotation schematic coordinates. Set compact=true for simple 2-pin passives (Device:R/C/L) to get just pin_count, body_bbox, and is_symmetric. Side-effects: None. Read-only query. Disambiguation: batch_list_symbol_pins lists pins for MANY symbols in one call. For one symbol use list_symbol_pins.",
     {
       symbols: z
         .array(z.string())
@@ -407,7 +412,7 @@ Returns symbol references that can be used directly in schematics.`,
       "Run with dryRun first to see what matches. The library is replaced atomically, keeps " +
       "its existing line endings, and is copied to a sibling '.mcp-backups/' first (path " +
       "returned in 'backupPath'). 'changes' lists at most 200 per-pin records, with " +
-      "'changesTruncated' saying when it was cut; 'changeCount' always carries the true total.",
+      "'changesTruncated' saying when it was cut; 'changeCount' always carries the true total." + " Side-effects: Modifies the .kicad_sym library file on disk. Disambiguation: set_symbol_pin_type CHANGES pin electrical types in a .kicad_sym library. To list pins use list_symbol_pins.",
     {
       libraryPath: z.string().describe("Absolute path to the .kicad_sym library file"),
       type: z.enum(PIN_TYPES).optional().describe("New electrical type"),
@@ -446,7 +451,7 @@ Returns symbol references that can be used directly in schematics.`,
       "'MANUFACTURER PART NUMBER', 'PART NUMBER'), on distributor part number, on " +
       "Value+Footprint, on an identical drawn body, or on near-identical names. Pass " +
       "schematicPaths to count how many instances each duplicate actually has — that turns " +
-      "the report into a decision, because the one nothing places is the one to retire.",
+      "the report into a decision, because the one nothing places is the one to retire." + " Side-effects: None. Read-only. Disambiguation: find_duplicate_symbols groups identical symbols stored twice under different names in a LIBRARY. For schematic components use list_schematic_components and compare.",
     {
       libraryPath: z.string().describe("Absolute path to the .kicad_sym library file"),
       matchBy: z
@@ -483,6 +488,7 @@ Returns symbol references that can be used directly in schematics.`,
         .optional()
         .describe("Compare part numbers and values case-insensitively (default true)"),
     },
+    { readOnlyHint: true },
     async (args: {
       libraryPath: string;
       matchBy?: string[];

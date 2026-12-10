@@ -68,7 +68,7 @@ export function registerFootprintTools(server: McpServer, callKicadScript: Funct
   server.tool(
     "create_footprint",
     "Create a new KiCAD footprint (.kicad_mod) inside a .pretty library directory. " +
-      "Supports SMD and THT pads, courtyard, silkscreen, and fab-layer rectangles.",
+      "Supports SMD and THT pads, courtyard, silkscreen, and fab-layer rectangles." + " Side-effects: Creates a new .kicad_mod footprint file inside a .pretty library directory (created if missing). Disambiguation: create_footprint creates a new footprint (.kicad_mod) in a .pretty library. To register the library use register_footprint_library; to create a SYMBOL use create_symbol.",
     {
       libraryPath: z
         .string()
@@ -133,7 +133,7 @@ export function registerFootprintTools(server: McpServer, callKicadScript: Funct
     "add_footprint_3d_model",
     "Attach (or replace) a 3D model — .step/.stp/.wrl — to a .kicad_mod footprint file. " +
       "KiCAD path variables like ${KIPRJMOD} or ${KICAD10_3DMODEL_DIR} are supported. " +
-      "Use this after create_footprint so the part shows up in the 3D viewer (Alt+3).",
+      "Use this after create_footprint so the part shows up in the 3D viewer (Alt+3)." + " Side-effects: Modifies the .kicad_mod footprint file on disk. Disambiguation: add_footprint_3d_model attaches a 3D model to a .kicad_mod LIBRARY footprint file. For PLACED footprints on the open board use add_component_3d_model; to copy a model file into the project use import_3d_model.",
     {
       footprintPath: z
         .string()
@@ -171,7 +171,7 @@ export function registerFootprintTools(server: McpServer, callKicadScript: Funct
     "import_3d_model",
     "Copy a 3D model file (.step/.stp/.wrl/.x3d/.iges) into the project's *.3dshapes " +
       "library folder and return a portable ${KIPRJMOD}/... path. Feed the returned " +
-      "'modelPath' straight into add_footprint_3d_model or add_component_3d_model.",
+      "'modelPath' straight into add_footprint_3d_model or add_component_3d_model." + " Side-effects: Copies the 3D model file into the project's .3dshapes library folder. Disambiguation: import_3d_model copies a 3D model file into the project .3dshapes folder. To ATTACH a model to a footprint file use add_footprint_3d_model; to attach to placed footprints use add_component_3d_model.",
     {
       modelPath: z.string().describe("Path to the source 3D model file to import"),
       projectPath: z
@@ -215,7 +215,7 @@ export function registerFootprintTools(server: McpServer, callKicadScript: Funct
     "add_component_3d_model",
     "Attach a 3D model to one or more PLACED footprints on the open board, live via " +
       "the KiCAD IPC API (changes appear instantly, no file conflicts). " +
-      "Use this for components already on the PCB; for a library .kicad_mod use add_footprint_3d_model.",
+      "Use this for components already on the PCB; for a library .kicad_mod use add_footprint_3d_model." + " Side-effects: Attaches a 3D model to placed footprints on the open board (live via IPC); persists only when the board is saved. Disambiguation: add_component_3d_model attaches a 3D model to PLACED footprints on the open board (live via IPC). For a .kicad_mod LIBRARY footprint use add_footprint_3d_model.",
     {
       reference: z
         .union([z.string(), z.array(z.string())])
@@ -250,7 +250,7 @@ export function registerFootprintTools(server: McpServer, callKicadScript: Funct
   server.tool(
     "edit_footprint_pad",
     "Edit an existing pad inside a .kicad_mod footprint file. " +
-      "Updates size, position, drill, or shape without recreating the whole footprint.",
+      "Updates size, position, drill, or shape without recreating the whole footprint." + " Side-effects: Modifies the .kicad_mod footprint file on disk. Disambiguation: Use edit_footprint_pad to edit an existing pad inside a .kicad_mod footprint file; use add_footprint_3d_model instead to attach (or replace) a 3D model â .step/.stp/.wrl â to a .kicad_mod footprint file.",
     {
       footprintPath: z
         .string()
@@ -286,7 +286,7 @@ export function registerFootprintTools(server: McpServer, callKicadScript: Funct
   server.tool(
     "register_footprint_library",
     "Register a .pretty footprint library in KiCAD's fp-lib-table so KiCAD can find the footprints. " +
-      "Run this after create_footprint when KiCAD shows 'library not found in footprint library table'.",
+      "Run this after create_footprint when KiCAD shows 'library not found in footprint library table'." + " Side-effects: Adds an entry to the fp-lib-table (project table next to the .kicad_pro, or the global user config); does not modify any library file. Disambiguation: register_footprint_library REGISTERS a .pretty library in fp-lib-table. To create a footprint use create_footprint; for symbols use register_symbol_library; to remove an entry use remove_library_table_entry.",
     {
       libraryPath: z.string().describe("Full path to the .pretty directory to register"),
       libraryName: z
@@ -327,7 +327,7 @@ export function registerFootprintTools(server: McpServer, callKicadScript: Funct
   server.tool(
     "list_footprint_libraries",
     "List available .pretty footprint libraries and their contents (first 20 footprints per library). " +
-      "Searches KiCAD standard install paths by default.",
+      "Searches KiCAD standard install paths by default." + " Side-effects: None. Read-only. Disambiguation: list_footprint_libraries lists .pretty libraries and their contents. For symbol libraries use list_symbol_libraries; to register a library use register_footprint_library.",
     {
       searchPaths: z
         .array(z.string())
@@ -336,6 +336,7 @@ export function registerFootprintTools(server: McpServer, callKicadScript: Funct
           "Override default search paths. Each entry should be a directory that contains .pretty subdirs.",
         ),
     },
+    { readOnlyHint: true },
     async (args: { searchPaths?: string[] }) => {
       const result = await callKicadScript("list_footprint_libraries", args);
       return {

@@ -40,7 +40,7 @@ export function registerDigiKeyApiTools(server: McpServer, callKicadScript: Func
       "since it distinguishes missing credentials from rejected ones from a locale " +
       "misconfiguration. Credentials come from DIGIKEY_CLIENT_ID and " +
       "DIGIKEY_CLIENT_SECRET in the server environment; they are never accepted as " +
-      "arguments and never appear in a response.",
+      "arguments and never appear in a response." + " Side-effects: None. Makes a live Digi-Key API call (token fetch plus one search); no local state or files are modified. Disambiguation: digikey_test_connection only verifies Digi-Key credentials (token plus one search). To search parts use digikey_search_parts; to check a library availability use digikey_check_library_availability.",
     { locale: localeSchema },
     async (args: { locale?: { site?: string; language?: string; currency?: string } }) => {
       const result = await callKicadScript("digikey_test_connection", args);
@@ -57,7 +57,7 @@ export function registerDigiKeyApiTools(server: McpServer, callKicadScript: Func
       "variation rather than on the product, so reel and cut tape have different " +
       "numbers; and lifecycle is read from ProductStatus.Id rather than the status " +
       "string, which is localized. Use preferPackaging to pick which variation is " +
-      "quoted as the headline part number.",
+      "quoted as the headline part number." + " Side-effects: None. Searches Digi-Key (stock, price, lifecycle) over the network; no local state or files are modified. Disambiguation: digikey_search_parts searches Digi-Key (stock, price, lifecycle). For JLCPCB sourcing use search_jlcpcb_parts; for verified KiCAD bundles use search_parts_registry.",
     {
       keywords: z
         .string()
@@ -98,7 +98,7 @@ export function registerDigiKeyApiTools(server: McpServer, callKicadScript: Func
       "use (MPN, MP, 'MANUFACTURER PART NUMBER', 'PART NUMBER', 'SUPPLIER PART NUMBER " +
       "1'). Budget up to two rate-limited requests per symbol — the fallback costs a " +
       "second one whenever the first term misses — plus one token request, so raise " +
-      "maxSymbols deliberately.",
+      "maxSymbols deliberately." + " Side-effects: None. Makes live Digi-Key API calls and reads the .kicad_sym file; does not modify it. Disambiguation: digikey_check_library_availability checks a whole .kicad_sym library against Digi-Key (obsolete, out-of-stock). To search for parts use digikey_search_parts; to verify credentials use digikey_test_connection.",
     {
       libraryPath: z.string().describe("Absolute path to the .kicad_sym library file"),
       symbols: z

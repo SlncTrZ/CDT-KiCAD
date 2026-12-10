@@ -24,7 +24,7 @@ export function registerComponentTools(server: McpServer, callKicadScript: Comma
   // ------------------------------------------------------
   server.tool(
     "place_component",
-    "Place a footprint component onto the PCB at the specified position. Optionally set reference, value, footprint, rotation and layer.",
+    "Place a footprint component onto the PCB at the specified position. Optionally set reference, value, footprint, rotation and layer. Side-effects: Modifies the open board in memory; persists only when the board is saved (save_project/save_board). Does not write any file by itself. Disambiguation: place_component places ONE footprint on the PCB. For a grid array use place_component_array; for auto-clustering by sheet use hierarchical_place; for AI-proposed placements use suggest_placement; to move an already-placed component use move_component.",
     {
       componentId: z
         .string()
@@ -79,7 +79,7 @@ export function registerComponentTools(server: McpServer, callKicadScript: Comma
   // ------------------------------------------------------
   server.tool(
     "move_component",
-    "Move a PCB component to a new position. Optionally update rotation or flip to a different copper layer.",
+    "Move a PCB component to a new position. Optionally update rotation or flip to a different copper layer. Side-effects: Modifies the open board in memory; persists only when the board is saved (save_project/save_board). Does not write any file by itself. Disambiguation: move_component moves ONE already-placed PCB component. To place a new component use place_component; to move many at once use batch_move_components; to move a SCHEMATIC symbol use move_schematic_component.",
     {
       reference: z.string().describe("Reference designator of the component (e.g., 'R5')"),
       position: z
@@ -124,7 +124,7 @@ export function registerComponentTools(server: McpServer, callKicadScript: Comma
 
   server.tool(
     "batch_move_components",
-    "Move multiple PCB components transactionally. If one reference/spec is invalid, no components are moved. Saves by default unless save=false.",
+    "Move multiple PCB components transactionally. If one reference/spec is invalid, no components are moved. Saves by default unless save=false. Side-effects: Moves components on the open board and saves the board file by default (save=false keeps changes in memory only); with dryRun=true nothing is changed. Disambiguation: batch_move_components moves MANY PCB components transactionally (all or none, saves by default). For one component use move_component; for schematic symbols use move_schematic_component.",
     {
       moves: z
         .record(
@@ -164,7 +164,7 @@ export function registerComponentTools(server: McpServer, callKicadScript: Comma
   // ------------------------------------------------------
   server.tool(
     "rotate_component",
-    "Rotate a PCB component to an absolute angle in degrees.",
+    "Rotate a PCB component to an absolute angle in degrees. Side-effects: Modifies the open board in memory; persists only when the board is saved (save_project/save_board). Does not write any file by itself. Disambiguation: rotate_component rotates a PCB footprint to an absolute angle. For a SCHEMATIC symbol use rotate_schematic_component; to move a component use move_component.",
     {
       reference: z.string().describe("Reference designator of the component (e.g., 'R5')"),
       angle: z.number().describe("Rotation angle in degrees (absolute, not relative)"),
@@ -192,7 +192,7 @@ export function registerComponentTools(server: McpServer, callKicadScript: Comma
   // ------------------------------------------------------
   server.tool(
     "delete_component",
-    "Remove a component from the PCB by its reference designator.",
+    "Remove a component from the PCB by its reference designator. Side-effects: Destructive: permanently removes a component from the open board in memory (no undo); persists only when the board is saved. Disambiguation: Use delete_component to remove a component from the PCB by its reference designator; use add_component_annotation instead to add a text annotation or comment to a PCB component.",
     {
       reference: z
         .string()
@@ -218,7 +218,7 @@ export function registerComponentTools(server: McpServer, callKicadScript: Comma
   // ------------------------------------------------------
   server.tool(
     "edit_component",
-    "Edit properties of an existing PCB component (reference, value, footprint).",
+    "Edit properties of an existing PCB component (reference, value, footprint). Side-effects: Modifies the open board in memory; persists only when the board is saved (save_project/save_board). Does not write any file by itself. Disambiguation: edit_component edits a placed PCB component reference, value or footprint. To swap the component type use replace_component; for a SCHEMATIC symbol use edit_schematic_component.",
     {
       reference: z.string().describe("Reference designator of the component (e.g., 'R5')"),
       newReference: z.string().optional().describe("Optional new reference designator"),
@@ -250,7 +250,7 @@ export function registerComponentTools(server: McpServer, callKicadScript: Comma
   // ------------------------------------------------------
   server.tool(
     "set_footprint_type",
-    "Set the placement type (through_hole / smd / unspecified) and optional exclusion flags on a placed PCB footprint. The placement type controls whether the footprint is included in pick-and-place (.pos) output files. Use exclude_from_pos_files to suppress a footprint from .pos exports without changing its type.",
+    "Set the placement type (through_hole / smd / unspecified) and optional exclusion flags on a placed PCB footprint. The placement type controls whether the footprint is included in pick-and-place (.pos) output files. Use exclude_from_pos_files to suppress a footprint from .pos exports without changing its type. Side-effects: Modifies the open board in memory; persists only when the board is saved (save_project/save_board). Does not write any file by itself. Disambiguation: set_footprint_type sets a footprint placement type (through_hole, smd) and exclusion flags. To edit reference, value or footprint use edit_component.",
     {
       reference: z.string().describe("Reference designator of the footprint (e.g. 'R1', 'U3')"),
       type: z
@@ -303,11 +303,12 @@ export function registerComponentTools(server: McpServer, callKicadScript: Comma
   // ------------------------------------------------------
   server.tool(
     "find_component",
-    "Search for a PCB component by reference designator or value and return its position and properties.",
+    "Search for a PCB component by reference designator or value and return its position and properties. Side-effects: None. Read-only. Disambiguation: find_component searches PCB components by reference or value. For the full list use get_component_list; for SCHEMATIC components use list_schematic_components.",
     {
       reference: z.string().optional().describe("Reference designator to search for"),
       value: z.string().optional().describe("Component value to search for"),
     },
+    { readOnlyHint: true },
     async ({ reference, value }) => {
       logger.debug(
         `Finding component with ${reference ? `reference: ${reference}` : `value: ${value}`}`,
@@ -333,10 +334,11 @@ export function registerComponentTools(server: McpServer, callKicadScript: Comma
   // ------------------------------------------------------
   server.tool(
     "get_component_properties",
-    "Return all properties of a PCB component (position, rotation, layer, value, footprint).",
+    "Return all properties of a PCB component (position, rotation, layer, value, footprint). Side-effects: None. Read-only. Disambiguation: get_component_properties returns ALL properties of ONE PCB component. For the component list use get_component_list; for SCHEMATIC component info use get_schematic_component.",
     {
       reference: z.string().describe("Reference designator of the component (e.g., 'R5')"),
     },
+    { readOnlyHint: true },
     async ({ reference }) => {
       logger.debug(`Getting properties for component: ${reference}`);
       const result = await callKicadScript("get_component_properties", {
@@ -359,7 +361,7 @@ export function registerComponentTools(server: McpServer, callKicadScript: Comma
   // ------------------------------------------------------
   server.tool(
     "add_component_annotation",
-    "Add a text annotation or comment to a PCB component.",
+    "Add a text annotation or comment to a PCB component. Side-effects: Modifies the open board in memory; persists only when the board is saved (save_project/save_board). Does not write any file by itself. Disambiguation: Use add_component_annotation to add a text annotation or comment to a PCB component; use delete_component instead to remove a component from the PCB by its reference designator.",
     {
       reference: z.string().describe("Reference designator of the component (e.g., 'R5')"),
       annotation: z.string().describe("Annotation or comment text to add"),
@@ -392,7 +394,7 @@ export function registerComponentTools(server: McpServer, callKicadScript: Comma
   // ------------------------------------------------------
   server.tool(
     "group_components",
-    "Group multiple PCB components together by name for easier selection and manipulation.",
+    "Group multiple PCB components together by name for easier selection and manipulation. Side-effects: Modifies the open board in memory; persists only when the board is saved (save_project/save_board). Does not write any file by itself. Disambiguation: group_components groups placed components for selection. To align components use align_components.",
     {
       references: z.array(z.string()).describe("Reference designators of components to group"),
       groupName: z.string().describe("Name for the component group"),
@@ -420,7 +422,7 @@ export function registerComponentTools(server: McpServer, callKicadScript: Comma
   // ------------------------------------------------------
   server.tool(
     "replace_component",
-    "Replace an existing PCB component with a different component type, optionally changing footprint and value.",
+    "Replace an existing PCB component with a different component type, optionally changing footprint and value. Side-effects: Modifies the open board in memory; persists only when the board is saved (save_project/save_board). Does not write any file by itself. Disambiguation: replace_component swaps a placed PCB component for a different type. To edit properties (reference, value, footprint) use edit_component; to replace a SCHEMATIC symbol use replace_schematic_component.",
     {
       reference: z.string().describe("Reference designator of the component to replace"),
       newComponentId: z.string().describe("ID of the new component to use"),
@@ -452,11 +454,12 @@ export function registerComponentTools(server: McpServer, callKicadScript: Comma
   // ------------------------------------------------------
   server.tool(
     "get_component_pads",
-    "Return all pads of a PCB component with their positions, net assignments and sizes.",
+    "Return all pads of a PCB component with their positions, net assignments and sizes. Side-effects: None. Read-only. Disambiguation: get_component_pads returns ALL pads of ONE component. For pads across selected refs or all components use get_pads; for every pad on a net use get_net_pads.",
     {
       reference: z.string().describe("Reference designator of the component (e.g., 'U1')"),
       unit: z.enum(["mm", "mil", "inch"]).optional().describe("Unit for coordinates (default: mm)"),
     },
+    { readOnlyHint: true },
     async ({ reference, unit }) => {
       logger.debug(`Getting pads for component: ${reference}`);
       const result = await callKicadScript("get_component_pads", {
@@ -477,12 +480,13 @@ export function registerComponentTools(server: McpServer, callKicadScript: Comma
 
   server.tool(
     "get_pads",
-    "Return pads for one PCB component, selected refs, or all components, including XY, layer, size and net.",
+    "Return pads for one PCB component, selected refs, or all components, including XY, layer, size and net. Side-effects: None. Read-only. Disambiguation: get_pads returns pads for one component, selected refs, or ALL components. For all pads of one component only use get_component_pads; for every pad on a net use get_net_pads; for one pad exact position use get_pad_position.",
     {
       reference: z.string().optional().describe("Optional component reference designator"),
       refs: z.array(z.string()).optional().describe("Optional reference filter"),
       unit: z.enum(["mm", "mil", "inch"]).optional().describe("Unit for coordinates (default: mm)"),
     },
+    { readOnlyHint: true },
     async ({ reference, refs, unit }) => {
       const result = await callKicadScript("get_pads", {
         reference,
@@ -495,12 +499,13 @@ export function registerComponentTools(server: McpServer, callKicadScript: Comma
 
   server.tool(
     "get_net_pads",
-    "Return every PCB pad attached to a net name or net code.",
+    "Return every PCB pad attached to a net name or net code. Side-effects: None. Read-only. Disambiguation: get_net_pads returns every pad attached to a net name or net code. For one component pads use get_component_pads; for pads by component selection use get_pads.",
     {
       net: z.string().optional().describe("Net name"),
       netCode: z.number().optional().describe("KiCad net code"),
       unit: z.enum(["mm", "mil", "inch"]).optional().describe("Unit for coordinates (default: mm)"),
     },
+    { readOnlyHint: true },
     async ({ net, netCode, unit }) => {
       const result = await callKicadScript("get_net_pads", { net, netCode, unit: unit || "mm" });
       return { content: [{ type: "text", text: JSON.stringify(result) }] };
@@ -509,11 +514,12 @@ export function registerComponentTools(server: McpServer, callKicadScript: Comma
 
   server.tool(
     "get_component_geometry",
-    "Return separated footprint geometry bboxes: body, pads, courtyard, keepout, fab, silk and text.",
+    "Return separated footprint geometry bboxes: body, pads, courtyard, keepout, fab, silk and text. Side-effects: None. Read-only. Disambiguation: get_component_geometry returns separated footprint geometry bboxes (body, pads, courtyard, keepout, fab, silk, text). For properties and position use get_component_properties; for pads use get_component_pads.",
     {
       reference: z.string().optional().describe("Optional single component reference"),
       refs: z.array(z.string()).optional().describe("Optional list of component references"),
     },
+    { readOnlyHint: true },
     async ({ reference, refs }) => {
       const result = await callKicadScript("get_component_geometry", { reference, refs });
       return { content: [{ type: "text", text: JSON.stringify(result) }] };
@@ -525,7 +531,7 @@ export function registerComponentTools(server: McpServer, callKicadScript: Comma
   // ------------------------------------------------------
   server.tool(
     "get_component_list",
-    "Return a list of all components on the PCB, optionally filtered by layer or bounding box region.",
+    "Return a list of all components on the PCB, optionally filtered by layer or bounding box region. Side-effects: None. Read-only. Disambiguation: get_component_list lists all PCB components. For one component properties use get_component_properties; for SCHEMATIC components use list_schematic_components.",
     {
       layer: z.string().optional().describe("Filter by layer (e.g., 'F.Cu', 'B.Cu')"),
       boundingBox: z
@@ -540,6 +546,7 @@ export function registerComponentTools(server: McpServer, callKicadScript: Comma
         .describe("Filter by bounding box region"),
       unit: z.enum(["mm", "mil", "inch"]).optional().describe("Unit for coordinates (default: mm)"),
     },
+    { readOnlyHint: true },
     async ({ layer, boundingBox, unit }) => {
       logger.debug("Getting component list");
       const result = await callKicadScript("get_component_list", {
@@ -564,12 +571,13 @@ export function registerComponentTools(server: McpServer, callKicadScript: Comma
   // ------------------------------------------------------
   server.tool(
     "get_pad_position",
-    "Return the exact XY position of a specific pad on a PCB component. Use this before routing to get accurate start/end coordinates.",
+    "Return the exact XY position of a specific pad on a PCB component. Use this before routing to get accurate start/end coordinates. Side-effects: None. Read-only. Disambiguation: get_pad_position returns the exact XY of ONE pad. For all of a component pads use get_component_pads; for pads by net use get_net_pads.",
     {
       reference: z.string().describe("Component reference designator (e.g., 'U1')"),
       pad: z.string().describe("Pad number or name (e.g., '1', 'A1')"),
       unit: z.enum(["mm", "mil", "inch"]).optional().describe("Unit for coordinates (default: mm)"),
     },
+    { readOnlyHint: true },
     async ({ reference, pad, unit }) => {
       logger.debug(`Getting pad position for ${reference} pad ${pad}`);
       const result = await callKicadScript("get_pad_position", {
@@ -591,11 +599,12 @@ export function registerComponentTools(server: McpServer, callKicadScript: Comma
 
   server.tool(
     "get_ratsnest",
-    "Estimate ratsnest/airwire segments and lengths from current pad positions grouped by net.",
+    "Estimate ratsnest/airwire segments and lengths from current pad positions grouped by net. Side-effects: None. Read-only. Disambiguation: get_ratsnest estimates airwire segments and lengths from current pad positions. estimate_airwire_lengths is the same calculation under its alias name; for placement conflict classification use check_placement_clearance.",
     {
       nets: z.array(z.string()).optional().describe("Optional net-name filter"),
       maxPadsPerNet: z.number().optional().describe("Skip nets above this pad count (default 128)"),
     },
+    { readOnlyHint: true },
     async ({ nets, maxPadsPerNet }) => {
       const result = await callKicadScript("get_ratsnest", { nets, maxPadsPerNet });
       return { content: [{ type: "text", text: JSON.stringify(result) }] };
@@ -604,10 +613,10 @@ export function registerComponentTools(server: McpServer, callKicadScript: Comma
 
   server.tool(
     "estimate_airwire_lengths",
-    "Alias for get_ratsnest: estimate airwire segments and lengths by net.",
+    "Alias for get_ratsnest: estimate airwire segments and lengths by net. Side-effects: None. Estimates airwire segments and lengths; does not modify the board. Disambiguation: estimate_airwire_lengths is an ALIAS for get_ratsnest (same airwire estimate). Prefer get_ratsnest; for placement conflicts use check_placement_clearance.",
     {
-      nets: z.array(z.string()).optional(),
-      maxPadsPerNet: z.number().optional(),
+      nets: z.array(z.string()).optional().describe("Optional net-name filter"),
+      maxPadsPerNet: z.number().optional().describe("Skip nets above this pad count (default 128)"),
     },
     async ({ nets, maxPadsPerNet }) => {
       const result = await callKicadScript("estimate_airwire_lengths", { nets, maxPadsPerNet });
@@ -617,12 +626,13 @@ export function registerComponentTools(server: McpServer, callKicadScript: Comma
 
   server.tool(
     "check_placement_clearance",
-    "Classify placement conflicts as body overlap, courtyard overlap, keepout violation, silk/text overlap or pad clearance.",
+    "Classify placement conflicts as body overlap, courtyard overlap, keepout violation, silk/text overlap or pad clearance. Side-effects: None. Read-only. Disambiguation: check_placement_clearance classifies placement conflicts (body, courtyard, keepout, silk, pad). For courtyard overlaps only use check_courtyard_overlaps; for clearance between two items use check_clearance.",
     {
       refs: z.array(z.string()).optional().describe("Optional component reference filter"),
       margin: z.number().optional().describe("Extra bbox margin in mm for mechanical checks"),
       padClearance: z.number().optional().describe("Extra pad bbox clearance in mm"),
     },
+    { readOnlyHint: true },
     async ({ refs, margin, padClearance }) => {
       const result = await callKicadScript("check_placement_clearance", {
         refs,
@@ -635,7 +645,7 @@ export function registerComponentTools(server: McpServer, callKicadScript: Comma
 
   server.tool(
     "move_footprint_text",
-    "Move or update a footprint Reference/Value/user text field without moving the footprint.",
+    "Move or update a footprint Reference/Value/user text field without moving the footprint. Side-effects: Modifies the open board in memory; persists only when the board is saved (save_project/save_board). Does not write any file by itself. Disambiguation: move_footprint_text moves a footprint Reference, Value or user text WITHOUT moving the footprint. To move the footprint itself use move_component.",
     {
       reference: z.string().describe("Component reference designator"),
       field: z.string().describe("Text field to move, e.g. reference or value"),
@@ -657,7 +667,7 @@ export function registerComponentTools(server: McpServer, callKicadScript: Comma
   // ------------------------------------------------------
   server.tool(
     "place_component_array",
-    "Place a rectangular grid array of identical components on the PCB with configurable row/column spacing.",
+    "Place a rectangular grid array of identical components on the PCB with configurable row/column spacing. Side-effects: Modifies the open board in memory; persists only when the board is saved (save_project/save_board). Does not write any file by itself. Disambiguation: place_component_array places a rectangular GRID of identical components. For one component use place_component; for varied components use batch_add_components.",
     {
       componentId: z.string().describe("Component identifier"),
       startPosition: z
@@ -718,7 +728,7 @@ export function registerComponentTools(server: McpServer, callKicadScript: Comma
   // ------------------------------------------------------
   server.tool(
     "align_components",
-    "Align multiple PCB components horizontally, vertically or on a grid with optional spacing.",
+    "Align multiple PCB components horizontally, vertically or on a grid with optional spacing. Side-effects: Modifies the open board in memory; persists only when the board is saved (save_project/save_board). Does not write any file by itself. Disambiguation: align_components aligns already-placed components. To place new components use place_component; to move one component use move_component.",
     {
       references: z.array(z.string()).describe("Array of component references to align"),
       alignmentType: z.enum(["horizontal", "vertical", "grid"]).describe("Type of alignment"),
@@ -758,7 +768,7 @@ export function registerComponentTools(server: McpServer, callKicadScript: Comma
   // ------------------------------------------------------
   server.tool(
     "check_courtyard_overlaps",
-    "Detect courtyard overlaps between footprints and (optionally) flag courtyards that extend past the board outline. Accepts a `positions` dict of hypothetical placements so an AI can validate a proposed move_component / place_component before committing it. Returns overlap pairs with intersection extents (mm) and per-component boundary violations.",
+    "Detect courtyard overlaps between footprints and (optionally) flag courtyards that extend past the board outline. Accepts a `positions` dict of hypothetical placements so an AI can validate a proposed move_component / place_component before committing it. Returns overlap pairs with intersection extents (mm) and per-component boundary violations. Side-effects: None. Read-only. Disambiguation: check_courtyard_overlaps detects courtyard overlaps (and optionally boundary violations). For the broader conflict classification use check_placement_clearance; for clearance between two items use check_clearance.",
     {
       positions: z
         .record(z.string(), z.array(z.number()).min(2).max(3))
@@ -791,6 +801,7 @@ export function registerComponentTools(server: McpServer, callKicadScript: Comma
         .optional()
         .describe("Optional board outline bbox override. Default: derived from Edge.Cuts."),
     },
+    { readOnlyHint: true },
     async (args) => {
       logger.debug(
         `Checking courtyard overlaps (virtual=${
@@ -814,7 +825,7 @@ export function registerComponentTools(server: McpServer, callKicadScript: Comma
   // ------------------------------------------------------
   server.tool(
     "suggest_placement",
-    "Propose an optimized PCB footprint placement that shortens net length, orients parts toward their partners, and removes courtyard overlaps. Force-directed clustering pulls connected parts together (a converter's feedback divider and decoupling caps end up hugging its IC), power/high-current nets are weighted short & direct, and each part is rotated (0/90/180/270) to face neighbours so airwires stop crossing. PCB ONLY — does not touch the schematic. DRY RUN by default: returns proposals {ref:[x,y,rot]} plus a score (HPWL before/after, overlap counts) without modifying the board. Validate via check_courtyard_overlaps(positions=proposals), then re-run with apply=true before autoroute.",
+    "Propose an optimized PCB footprint placement that shortens net length, orients parts toward their partners, and removes courtyard overlaps. Force-directed clustering pulls connected parts together (a converter's feedback divider and decoupling caps end up hugging its IC), power/high-current nets are weighted short & direct, and each part is rotated (0/90/180/270) to face neighbours so airwires stop crossing. PCB ONLY — does not touch the schematic. DRY RUN by default: returns proposals {ref:[x,y,rot]} plus a score (HPWL before/after, overlap counts) without modifying the board. Validate via check_courtyard_overlaps(positions=proposals), then re-run with apply=true before autoroute. Side-effects: Dry-run by default: returns placement proposals without modifying the board. With apply=true, moves footprints on the open board in memory; persists only when the board is saved. Disambiguation: suggest_placement PROPOSES optimized placements (dry-run by default). For hierarchy-based auto-clustering use hierarchical_place; to place one component use place_component.",
     {
       refs: z
         .array(z.string())
@@ -919,7 +930,7 @@ export function registerComponentTools(server: McpServer, callKicadScript: Comma
   // ------------------------------------------------------
   server.tool(
     "duplicate_component",
-    "Duplicate an existing PCB component at an offset position, optionally with a new reference designator.",
+    "Duplicate an existing PCB component at an offset position, optionally with a new reference designator. Side-effects: Modifies the open board in memory; persists only when the board is saved (save_project/save_board). Does not write any file by itself. Disambiguation: duplicate_component copies an existing PCB component at an offset. To place a fresh component use place_component; to copy routing between blocks use copy_routing_pattern.",
     {
       reference: z.string().describe("Reference of component to duplicate"),
       offset: z
@@ -957,7 +968,7 @@ export function registerComponentTools(server: McpServer, callKicadScript: Comma
   // ------------------------------------------------------
   server.tool(
     "hierarchical_place",
-    "Cluster a board's footprints by their schematic-sheet hierarchy (the HierPlace algorithm). After sync_schematic_to_board piles every footprint at the origin, this packs each functional block together as a starting point for manual placement. File-based: reads and rewrites the .kicad_pcb on disk, so save any in-memory board edits first. Locked footprints are left in place.",
+    "Cluster a board's footprints by their schematic-sheet hierarchy (the HierPlace algorithm). After sync_schematic_to_board piles every footprint at the origin, this packs each functional block together as a starting point for manual placement. File-based: reads and rewrites the .kicad_pcb on disk, so save any in-memory board edits first. Locked footprints are left in place. Side-effects: Reads and rewrites the .kicad_pcb file on disk (clusters footprints by schematic-sheet hierarchy); save any in-memory board edits first. Locked footprints are left in place. Disambiguation: hierarchical_place auto-clusters footprints by schematic-sheet hierarchy (file-based rewrite of the .kicad_pcb). For AI-proposed placements use suggest_placement; to place one component use place_component.",
     {
       boardPath: z.string().describe("Absolute path to the .kicad_pcb file to re-place"),
     },

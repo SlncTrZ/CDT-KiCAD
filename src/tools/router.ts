@@ -37,10 +37,11 @@ export function registerRouterTools(server: McpServer, _callKicadScript: Command
   // ============================================================================
   server.tool(
     "list_tool_categories",
-    "List all available KiCAD tool categories with their descriptions and tool counts. Use this to discover which tools exist; every tool can then be called directly by name.",
+    "List all available KiCAD tool categories with their descriptions and tool counts. Use this to discover which tools exist; every tool can then be called directly by name. Side-effects: None. Read-only. Disambiguation: list_tool_categories browses the 20 categories. To list the tools inside one category use get_category_tools; to find a tool by keyword use search_tools.",
     {
       // No parameters
     },
+    { readOnlyHint: true },
     async () => {
       logger.debug("Listing tool categories");
 
@@ -75,10 +76,11 @@ export function registerRouterTools(server: McpServer, _callKicadScript: Command
   // ============================================================================
   server.tool(
     "get_category_tools",
-    "Return all tools available in a specific category. Use list_tool_categories first to find valid category names.",
+    "Return all tools available in a specific category. Use list_tool_categories first to find valid category names. Side-effects: None. Read-only. Disambiguation: get_category_tools lists the tools in one category (call list_tool_categories first). To find a tool by keyword use search_tools.",
     {
       category: z.string().describe("Category name from list_tool_categories"),
     },
+    { readOnlyHint: true },
     async ({ category }) => {
       logger.debug(`Getting tools for category: ${category}`);
 
@@ -132,10 +134,11 @@ export function registerRouterTools(server: McpServer, _callKicadScript: Command
   // ============================================================================
   server.tool(
     "search_tools",
-    "Search all available KiCAD tools by keyword. Returns matching tool names and their categories.",
+    "Search all available KiCAD tools by keyword. Returns matching tool names and their categories. Side-effects: None. Read-only. Disambiguation: search_tools finds tools by keyword across the 236 indexed tools. To browse by category use list_tool_categories, then get_category_tools. Do not invent tool names, search first.",
     {
       query: z.string().describe("Search term (e.g., 'gerber', 'zone', 'export', 'drc')"),
     },
+    { readOnlyHint: true },
     async ({ query }) => {
       logger.debug(`Searching tools for: ${query}`);
 

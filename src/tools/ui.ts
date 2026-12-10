@@ -11,8 +11,9 @@ export function registerUITools(server: McpServer, callKicadScript: Function) {
   // Get MCP/KiCAD backend and loaded file state
   server.tool(
     "get_backend_state",
-    "Return the active backend, realtime status, loaded project/board paths, and dirty state.",
+    "Return the active backend, realtime status, loaded project/board paths, and dirty state. Side-effects: None. Read-only. Disambiguation: get_backend_state reports the live backend and session state. For provider liveness use system_status; to reconnect use reconnect_backend; to change ownership use rebind_backend_session.",
     {},
+    { readOnlyHint: true },
     async () => {
       logger.info("Getting KiCAD backend state");
       const result = await callKicadScript("get_backend_state", {});
@@ -29,7 +30,7 @@ export function registerUITools(server: McpServer, callKicadScript: Function) {
 
   server.tool(
     "reconnect_backend",
-    "Reconnect an IPC-owned board session only when the live KiCAD document identity still matches the pinned board. Never falls back to SWIG.",
+    "Reconnect an IPC-owned board session only when the live KiCAD document identity still matches the pinned board. Never falls back to SWIG. Side-effects: Changes session backend state (reconnects the IPC-owned session); no files are modified. Disambiguation: reconnect_backend reconnects an IPC-owned session when the live document still matches. To transfer ownership (IPC or SWIG) use rebind_backend_session; for backend state use get_backend_state.",
     {},
     async () => {
       logger.info("Reconnecting KiCAD backend session");
@@ -40,9 +41,9 @@ export function registerUITools(server: McpServer, callKicadScript: Function) {
 
   server.tool(
     "rebind_backend_session",
-    "Explicitly rebind backend ownership. IPC requires matching live document identity; SWIG requires the same board path and explicit confirmation before discarding possibly-unsaved live GUI state.",
+    "Explicitly rebind backend ownership. IPC requires matching live document identity; SWIG requires the same board path and explicit confirmation before discarding possibly-unsaved live GUI state. Side-effects: Changes backend session ownership; an IPC-to-SWIG rebind discards possibly-unsaved live GUI state (requires confirmDiscardLiveState=true). Disambiguation: rebind_backend_session TRANSFERS backend ownership (IPC or SWIG). To reconnect the same IPC session use reconnect_backend.",
     {
-      targetBackend: z.enum(["ipc", "swig"]),
+      targetBackend: z.enum(["ipc", "swig"]).describe("Backend to rebind to: ipc (live KiCad GUI) or swig (direct file access)"),
       boardPath: z
         .string()
         .optional()
@@ -64,7 +65,8 @@ export function registerUITools(server: McpServer, callKicadScript: Function) {
   );
 
   // Check if KiCAD UI is running
-  server.tool("check_kicad_ui", "Check if KiCAD UI is currently running", {}, async () => {
+  server.tool("check_kicad_ui", "Check if KiCAD UI is currently running. Side-effects: None. Read-only. Disambiguation: Use check_kicad_ui to check if KiCAD UI is currently running; use launch_kicad_ui instead to launch KiCAD UI, optionally with a project file.", {},
+    { readOnlyHint: true }, async () => {
     logger.info("Checking KiCAD UI status");
     const result = await callKicadScript("check_kicad_ui", {});
     return {
@@ -80,7 +82,7 @@ export function registerUITools(server: McpServer, callKicadScript: Function) {
   // Launch KiCAD UI
   server.tool(
     "launch_kicad_ui",
-    "Launch KiCAD UI, optionally with a project file",
+    "Launch KiCAD UI, optionally with a project file. Side-effects: Launches the KiCad GUI application (a new OS process), optionally opening a project file. Disambiguation: launch_kicad_ui starts the KiCad GUI application. To check whether it is running use check_kicad_ui; to open a project in the session use open_project.",
     {
       projectPath: z.string().optional().describe("Optional path to .kicad_pcb file to open"),
       autoLaunch: z

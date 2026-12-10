@@ -8,7 +8,7 @@ export function registerPcbImportTools(server: McpServer, callKicadScript: Funct
       "or a binary Cadence Allegro .brd) and convert it to a KiCad .kicad_pcb file via kicad-cli's " +
       "native pcb importer. Binary Cadence Allegro .brd files must use format 'auto' (kicad-cli " +
       "auto-detects the Allegro binary format; there is no 'allegro' format literal). This only " +
-      "imports PCB/layout data — it does not import schematics.",
+      "imports PCB/layout data — it does not import schematics." + " Side-effects: Creates a KiCad .kicad_pcb file from the vendor PCB file; the source file is not modified. Only PCB/layout data is imported, not schematics. Disambiguation: import_pcb converts a VENDOR PCB file to KiCad (.kicad_pcb). For Eagle PROJECTS (.brd plus .sch) use import_eagle_project; for a 3D model file use import_3d_model.",
     {
       inputFile: z.string().describe("Absolute path to the vendor PCB file to import"),
       outputFile: z

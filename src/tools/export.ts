@@ -25,7 +25,7 @@ export function registerExportTools(server: McpServer, callKicadScript: CommandF
   // ------------------------------------------------------
   server.tool(
     "export_gerber",
-    "Export PCB Gerber manufacturing files to a directory. Optionally include drill files, map files and choose layer subset.",
+    "Export PCB Gerber manufacturing files to a directory. Optionally include drill files, map files and choose layer subset. Side-effects: Writes Gerber manufacturing files to the requested output path; does not modify the open board or project files. Disambiguation: export_gerber exports PCB Gerber files through the provider export path. For the full kicad-cli Plot-dialog option set use export_gerbers (one file per layer); for a single combined Gerber file use export_gerber_single.",
     {
       outputDir: z.string().describe("Directory to save Gerber files"),
       layers: z
@@ -74,7 +74,7 @@ export function registerExportTools(server: McpServer, callKicadScript: CommandF
   // ------------------------------------------------------
   server.tool(
     "export_pdf",
-    "Export the PCB layout as a PDF document, optionally selecting layers, page size and colour mode.",
+    "Export the PCB layout as a PDF document, optionally selecting layers, page size and colour mode. Side-effects: Writes a PDF document to the requested output path; does not modify the open board or project files. Disambiguation: export_pdf exports the PCB layout as PDF through the provider export path. For the full kicad-cli layer-plot option set use export_pcb_pdf; for a schematic PDF use export_sch_pdf (full option set) or export_schematic_pdf (simple).",
     {
       outputPath: z.string().describe("Path to save the PDF file"),
       layers: z
@@ -119,7 +119,7 @@ export function registerExportTools(server: McpServer, callKicadScript: CommandF
   // ------------------------------------------------------
   server.tool(
     "export_svg",
-    "Export the PCB layout as an SVG vector image, optionally selecting layers and colour mode.",
+    "Export the PCB layout as an SVG vector image, optionally selecting layers and colour mode. Side-effects: Writes an SVG vector image to the requested output path; does not modify the open board or project files. Disambiguation: export_svg exports the PCB layout as SVG through the provider export path. For the full kicad-cli layer-plot option set use export_pcb_svg; for a schematic SVG use export_sch_svg (full option set) or export_schematic_svg (simple).",
     {
       outputPath: z.string().describe("Path to save the SVG file"),
       layers: z
@@ -154,7 +154,7 @@ export function registerExportTools(server: McpServer, callKicadScript: CommandF
   // ------------------------------------------------------
   server.tool(
     "export_3d",
-    "Export the PCB as a 3D model (STEP, STL, VRML or OBJ) including optional copper, solder mask, silkscreen and component 3D models.",
+    "Export the PCB as a 3D model (STEP, STL, VRML or OBJ) including optional copper, solder mask, silkscreen and component 3D models. Side-effects: Writes a 3D model to the requested output path; does not modify the open board or project files. Disambiguation: export_3d exports the PCB as a 3D model (STEP, STL, VRML, OBJ) through the provider path. For per-format kicad-cli subcommands (step, glb, stl, ply, brep, xao, vrml) use export_3d_cli; for VRML only use export_vrml.",
     {
       outputPath: z.string().describe("Path to save the 3D model file"),
       format: z.enum(["STEP", "STL", "VRML", "OBJ"]).describe("3D model format"),
@@ -197,7 +197,7 @@ export function registerExportTools(server: McpServer, callKicadScript: CommandF
   // ------------------------------------------------------
   server.tool(
     "export_bom",
-    "Export a Bill of Materials (BOM) from the PCB in CSV, XML, HTML or JSON format.",
+    "Export a Bill of Materials (BOM) from the PCB in CSV, XML, HTML or JSON format. Side-effects: Writes a Bill of Materials (BOM) file to the requested output path; does not modify the open board or project files. Disambiguation: export_bom exports a BOM from the PCB (CSV, XML, HTML, JSON). For a BOM from a schematic use export_sch_bom; for the legacy Python-BOM XML use export_sch_python_bom.",
     {
       outputPath: z.string().describe("Path to save the BOM file"),
       format: z.enum(["CSV", "XML", "HTML", "JSON"]).describe("BOM file format"),
@@ -232,7 +232,7 @@ export function registerExportTools(server: McpServer, callKicadScript: CommandF
   // ------------------------------------------------------
   server.tool(
     "export_netlist",
-    "Export the schematic netlist to a file using kicad-cli. Supports KiCad XML (default), Spice (for simulation), Cadstar, and OrcadPCB2 formats. Use this when you need to write a netlist file to disk — for example to produce a SPICE file for simulation or to diff against a reference. To get net/component data inline without writing a file, use generate_netlist instead.",
+    "Export the schematic netlist to a file using kicad-cli. Supports KiCad XML (default), Spice (for simulation), Cadstar, and OrcadPCB2 formats. Use this when you need to write a netlist file to disk — for example to produce a SPICE file for simulation or to diff against a reference. To get net/component data inline without writing a file, use generate_netlist instead. Side-effects: Writes a netlist file to the requested output path; does not modify the open board or project files. Disambiguation: export_netlist writes a netlist FILE to disk (KiCad XML, Spice, Cadstar, OrcadPCB2). To inspect connectivity as JSON without writing a file use generate_netlist; to import a schematic netlist into the PCB use sync_schematic_to_board.",
     {
       schematicPath: z.string().describe("Absolute path to the .kicad_sch schematic file"),
       outputPath: z.string().describe("Absolute path for the output file (e.g. /tmp/design.spice)"),
@@ -265,7 +265,7 @@ export function registerExportTools(server: McpServer, callKicadScript: CommandF
   // ------------------------------------------------------
   server.tool(
     "export_position_file",
-    "Export a component placement/position file (pick-and-place) for PCB assembly in CSV or ASCII format.",
+    "Export a component placement/position file (pick-and-place) for PCB assembly in CSV or ASCII format. Side-effects: Writes a component placement (pick-and-place) file to the requested output path; does not modify the open board or project files. Disambiguation: export_position_file is the simple provider placement (pick-and-place) export. For the full kicad-cli option set use export_pos.",
     {
       outputPath: z.string().describe("Path to save the position file"),
       format: z.enum(["CSV", "ASCII"]).optional().describe("File format (default: CSV)"),
@@ -300,7 +300,7 @@ export function registerExportTools(server: McpServer, callKicadScript: CommandF
   // ------------------------------------------------------
   server.tool(
     "export_vrml",
-    "Export the PCB as a VRML 3D model for use in web viewers or simulation tools.",
+    "Export the PCB as a VRML 3D model for use in web viewers or simulation tools. Side-effects: Writes a VRML 3D model to the requested output path; does not modify the open board or project files. Disambiguation: export_vrml exports the PCB as VRML only. For STEP, STL or OBJ use export_3d; for per-format kicad-cli control use export_3d_cli.",
     {
       outputPath: z.string().describe("Path to save the VRML file"),
       includeComponents: z.boolean().optional().describe("Whether to include 3D component models"),
@@ -333,7 +333,7 @@ export function registerExportTools(server: McpServer, callKicadScript: CommandF
   // ------------------------------------------------------
   server.tool(
     "export_gerbers",
-    "Plot Gerber files for a PCB via kicad-cli, exposing the full Plot-dialog option set (X2, netlist attributes, DNP handling, soldermask subtraction, precision, drill-file origin, stored board plot settings, etc). Reads the board from disk, so it reflects the last SAVED state of the .kicad_pcb.",
+    "Plot Gerber files for a PCB via kicad-cli, exposing the full Plot-dialog option set (X2, netlist attributes, DNP handling, soldermask subtraction, precision, drill-file origin, stored board plot settings, etc). Reads the board from disk, so it reflects the last SAVED state of the .kicad_pcb. Side-effects: Writes Gerber files (one per layer) to the requested output path; reads the last SAVED state of the .kicad_pcb (unsaved in-memory edits are not included); does not modify the open board. Disambiguation: export_gerbers is the full-option kicad-cli Gerber plot (one file per layer). For the simpler provider export use export_gerber; for a single combined Gerber file use export_gerber_single.",
     {
       outputDir: z.string().describe("Output directory for the Gerber files"),
       boardPath: z.string().optional().describe("Path to the .kicad_pcb (default: current board)"),
@@ -403,7 +403,7 @@ export function registerExportTools(server: McpServer, callKicadScript: CommandF
   // ------------------------------------------------------
   server.tool(
     "export_drill",
-    "Generate drill files for a PCB via kicad-cli, exposing the full Excellon/Gerber drill option set (format, drill origin, zero suppression, oval format, units, mirror-Y, minimal header, separate PTH/NPTH files, drill map + map format). Reads the last SAVED state of the .kicad_pcb.",
+    "Generate drill files for a PCB via kicad-cli, exposing the full Excellon/Gerber drill option set (format, drill origin, zero suppression, oval format, units, mirror-Y, minimal header, separate PTH/NPTH files, drill map + map format). Reads the last SAVED state of the .kicad_pcb. Side-effects: Writes drill (Excellon/Gerber) files to the requested output path; reads the last SAVED state of the .kicad_pcb (unsaved in-memory edits are not included); does not modify the open board. Disambiguation: export_drill generates drill (Excellon/Gerber) files. For Gerber copper layers use export_gerbers; for the placement file use export_pos.",
     {
       outputDir: z.string().describe("Output directory for the drill files"),
       boardPath: z.string().optional().describe("Path to the .kicad_pcb (default: current board)"),
@@ -459,7 +459,7 @@ export function registerExportTools(server: McpServer, callKicadScript: CommandF
   // ------------------------------------------------------
   server.tool(
     "export_ipc2581",
-    "Export the PCB in IPC-2581 format via kicad-cli. Single-file MES/CAD interchange carrying placement, nets and BOM part data inline. The bomCol* params map schematic fields to the embedded BOM columns (e.g. internal P/N, manufacturer P/N) — useful for assembly/MES imports. Reads the last SAVED state of the .kicad_pcb.",
+    "Export the PCB in IPC-2581 format via kicad-cli. Single-file MES/CAD interchange carrying placement, nets and BOM part data inline. The bomCol* params map schematic fields to the embedded BOM columns (e.g. internal P/N, manufacturer P/N) — useful for assembly/MES imports. Reads the last SAVED state of the .kicad_pcb. Side-effects: Writes an IPC-2581 file to the requested output path; reads the last SAVED state of the .kicad_pcb (unsaved in-memory edits are not included); does not modify the open board. Disambiguation: export_ipc2581 exports IPC-2581 MES/CAD interchange. For Gerber fabrication files use export_gerbers; for ODB++ use export_odb; for GenCAD use export_gencad; for the IPC-D-356 test netlist use export_ipcd356.",
     {
       outputPath: z.string().describe("Output .xml file path"),
       boardPath: z.string().optional().describe("Path to the .kicad_pcb (default: current board)"),
@@ -509,7 +509,7 @@ export function registerExportTools(server: McpServer, callKicadScript: CommandF
   // ------------------------------------------------------
   server.tool(
     "export_odb",
-    "Export the PCB in ODB++ format via kicad-cli. Single job archive (copper, drill, placement, components, nets, outline) widely used by CAM/MES/assembly. Reads the last SAVED state of the .kicad_pcb.",
+    "Export the PCB in ODB++ format via kicad-cli. Single job archive (copper, drill, placement, components, nets, outline) widely used by CAM/MES/assembly. Reads the last SAVED state of the .kicad_pcb. Side-effects: Writes an ODB++ job archive to the requested output path; reads the last SAVED state of the .kicad_pcb (unsaved in-memory edits are not included); does not modify the open board. Disambiguation: export_odb exports an ODB++ job archive (copper, drill, placement, components, nets, outline). For IPC-2581 use export_ipc2581; for GenCAD use export_gencad; for Gerber files use export_gerbers.",
     {
       outputPath: z.string().describe("Output file path (archive or directory per compression)"),
       boardPath: z.string().optional().describe("Path to the .kicad_pcb (default: current board)"),
@@ -544,7 +544,7 @@ export function registerExportTools(server: McpServer, callKicadScript: CommandF
   // ------------------------------------------------------
   server.tool(
     "export_ipcd356",
-    "Generate an IPC-D-356 bare-board electrical-test netlist via kicad-cli. Consumed by flying-probe and bed-of-nails testers. Reads the last SAVED state of the .kicad_pcb.",
+    "Generate an IPC-D-356 bare-board electrical-test netlist via kicad-cli. Consumed by flying-probe and bed-of-nails testers. Reads the last SAVED state of the .kicad_pcb. Side-effects: Writes an IPC-D-356 netlist file to the requested output path; reads the last SAVED state of the .kicad_pcb (unsaved in-memory edits are not included); does not modify the open board. Disambiguation: export_ipcd356 generates an IPC-D-356 bare-board electrical-test netlist. For IPC-2581 interchange use export_ipc2581; for Gerber files use export_gerbers.",
     {
       outputPath: z.string().describe("Output .ipc / netlist file path"),
       boardPath: z.string().optional().describe("Path to the .kicad_pcb (default: current board)"),
@@ -568,7 +568,7 @@ export function registerExportTools(server: McpServer, callKicadScript: CommandF
   // ------------------------------------------------------
   server.tool(
     "export_gencad",
-    "Export the PCB in GenCAD format via kicad-cli. Assembly/test interchange format. Exposes padstack flip, unique pin/footprint shape generation, drill-file origin, and store-origin-coordinate options. Reads the last SAVED state of the .kicad_pcb.",
+    "Export the PCB in GenCAD format via kicad-cli. Assembly/test interchange format. Exposes padstack flip, unique pin/footprint shape generation, drill-file origin, and store-origin-coordinate options. Reads the last SAVED state of the .kicad_pcb. Side-effects: Writes a GenCAD file to the requested output path; reads the last SAVED state of the .kicad_pcb (unsaved in-memory edits are not included); does not modify the open board. Disambiguation: export_gencad exports GenCAD assembly/test interchange. For IPC-2581 use export_ipc2581; for ODB++ use export_odb; for Gerber files use export_gerbers.",
     {
       outputPath: z.string().describe("Output .cad file path"),
       boardPath: z.string().optional().describe("Path to the .kicad_pcb (default: current board)"),
@@ -604,7 +604,7 @@ export function registerExportTools(server: McpServer, callKicadScript: CommandF
   // ------------------------------------------------------
   server.tool(
     "export_pos",
-    "Generate a component placement (position / pick-and-place) file via kicad-cli, exposing the full CLI option set (side, format, units, bottom-negate-X, drill-file origin, SMD-only, exclude through-hole / DNP, gerber board edge). Rich CLI sibling of export_position_file. Reads the last SAVED state of the .kicad_pcb.",
+    "Generate a component placement (position / pick-and-place) file via kicad-cli, exposing the full CLI option set (side, format, units, bottom-negate-X, drill-file origin, SMD-only, exclude through-hole / DNP, gerber board edge). Rich CLI sibling of export_position_file. Reads the last SAVED state of the .kicad_pcb. Side-effects: Writes a component placement (pick-and-place) file to the requested output path; reads the last SAVED state of the .kicad_pcb (unsaved in-memory edits are not included); does not modify the open board. Disambiguation: export_pos is the full-option kicad-cli placement file export. For the simpler provider placement export use export_position_file.",
     {
       outputPath: z.string().describe("Output position file path"),
       boardPath: z.string().optional().describe("Path to the .kicad_pcb (default: current board)"),
@@ -658,7 +658,7 @@ export function registerExportTools(server: McpServer, callKicadScript: CommandF
   // ------------------------------------------------------
   server.tool(
     "export_pcb_pdf",
-    "Plot the PCB layout to PDF via kicad-cli, exposing the full layer-plot option set (layer + common-layer lists, mirror, refdes/value exclusion, border+title, soldermask subtraction, DNP fab-layer modes, negative, black-and-white, theme, drill shape, and single/separate/multipage output modes). Rich CLI sibling of export_pdf. Reads the last SAVED state of the .kicad_pcb.",
+    "Plot the PCB layout to PDF via kicad-cli, exposing the full layer-plot option set (layer + common-layer lists, mirror, refdes/value exclusion, border+title, soldermask subtraction, DNP fab-layer modes, negative, black-and-white, theme, drill shape, and single/separate/multipage output modes). Rich CLI sibling of export_pdf. Reads the last SAVED state of the .kicad_pcb. Side-effects: Writes a PDF document to the requested output path; reads the last SAVED state of the .kicad_pcb (unsaved in-memory edits are not included); does not modify the open board. Disambiguation: export_pcb_pdf is the full-option kicad-cli PCB-to-PDF plot. For the simpler provider export use export_pdf; for a schematic PDF use export_sch_pdf.",
     {
       outputPath: z.string().describe("Output PDF file path (or directory in separate mode)"),
       boardPath: z.string().optional().describe("Path to the .kicad_pcb (default: current board)"),
@@ -729,7 +729,7 @@ export function registerExportTools(server: McpServer, callKicadScript: CommandF
   // ------------------------------------------------------
   server.tool(
     "export_pcb_svg",
-    "Plot the PCB layout to SVG via kicad-cli, exposing the full layer-plot option set (layer + common-layer lists, mirror, soldermask subtraction, negative, black-and-white, theme, DNP fab-layer modes, page-size mode, fit-page-to-board, exclude-drawing-sheet, drill shape, single/multi output modes). Rich CLI sibling of export_svg. Reads the last SAVED state of the .kicad_pcb.",
+    "Plot the PCB layout to SVG via kicad-cli, exposing the full layer-plot option set (layer + common-layer lists, mirror, soldermask subtraction, negative, black-and-white, theme, DNP fab-layer modes, page-size mode, fit-page-to-board, exclude-drawing-sheet, drill shape, single/multi output modes). Rich CLI sibling of export_svg. Reads the last SAVED state of the .kicad_pcb. Side-effects: Writes an SVG vector image to the requested output path; reads the last SAVED state of the .kicad_pcb (unsaved in-memory edits are not included); does not modify the open board. Disambiguation: export_pcb_svg is the full-option kicad-cli PCB-to-SVG plot. For the simpler provider export use export_svg; for a schematic SVG use export_sch_svg.",
     {
       outputPath: z.string().describe("Output SVG file path (or directory in multi mode)"),
       boardPath: z.string().optional().describe("Path to the .kicad_pcb (default: current board)"),
@@ -805,7 +805,7 @@ export function registerExportTools(server: McpServer, callKicadScript: CommandF
   // ------------------------------------------------------
   server.tool(
     "export_pcb_dxf",
-    "Plot the PCB layout to DXF via kicad-cli, exposing the full layer-plot option set (layer + common-layer lists, refdes/value exclusion, soldermask subtraction, use-contours, use-drill-origin, border+title, output units, DNP fab-layer modes, drill shape, single/multi output modes). Reads the last SAVED state of the .kicad_pcb.",
+    "Plot the PCB layout to DXF via kicad-cli, exposing the full layer-plot option set (layer + common-layer lists, refdes/value exclusion, soldermask subtraction, use-contours, use-drill-origin, border+title, output units, DNP fab-layer modes, drill shape, single/multi output modes). Reads the last SAVED state of the .kicad_pcb. Side-effects: Writes a DXF document to the requested output path; reads the last SAVED state of the .kicad_pcb (unsaved in-memory edits are not included); does not modify the open board. Disambiguation: export_pcb_dxf plots the PCB layout to DXF. For a schematic DXF use export_sch_dxf; for PCB PDF use export_pcb_pdf; for PCB SVG use export_pcb_svg.",
     {
       outputPath: z.string().describe("Output DXF file path (or directory in multi mode)"),
       boardPath: z.string().optional().describe("Path to the .kicad_pcb (default: current board)"),
@@ -877,7 +877,7 @@ export function registerExportTools(server: McpServer, callKicadScript: CommandF
   // ------------------------------------------------------
   server.tool(
     "export_gerber_single",
-    "Plot the given layers to a SINGLE Gerber file via kicad-cli (`pcb export gerber`). Singular sibling of export_gerbers. Exposes the full single-file Plot option set (X2, netlist attributes, DNP fab-layer modes, soldermask subtraction, aperture macros, drill-file origin, precision, Protel extension). Reads the last SAVED state of the .kicad_pcb.",
+    "Plot the given layers to a SINGLE Gerber file via kicad-cli (`pcb export gerber`). Singular sibling of export_gerbers. Exposes the full single-file Plot option set (X2, netlist attributes, DNP fab-layer modes, soldermask subtraction, aperture macros, drill-file origin, precision, Protel extension). Reads the last SAVED state of the .kicad_pcb. Side-effects: Writes a single combined Gerber file to the requested output path; reads the last SAVED state of the .kicad_pcb (unsaved in-memory edits are not included); does not modify the open board. Disambiguation: export_gerber_single plots the given layers to a SINGLE Gerber file. For one file per layer use export_gerbers; for the simpler provider export use export_gerber.",
     {
       outputPath: z.string().describe("Output Gerber file path"),
       boardPath: z.string().optional().describe("Path to the .kicad_pcb (default: current board)"),
@@ -943,7 +943,7 @@ export function registerExportTools(server: McpServer, callKicadScript: CommandF
   // ------------------------------------------------------
   server.tool(
     "export_3d_cli",
-    "Export a 3D model of the PCB via kicad-cli. The `format` param selects the subcommand (step, glb, stl, ply, brep, xao, vrml); only flags valid for that subcommand are forwarded. STEP/glb/stl/ply/brep/xao share the geometry/include flag set (no-board-body, include-tracks/pads/zones/inner-copper/silkscreen/soldermask, fuse-shapes, fill-all-vias, component/net filters, min-distance, etc.; no-optimize-step is STEP-only); vrml uses units + models-dir/models-relative instead. Rich CLI sibling of export_3d and export_vrml. Reads the last SAVED state of the .kicad_pcb.",
+    "Export a 3D model of the PCB via kicad-cli. The `format` param selects the subcommand (step, glb, stl, ply, brep, xao, vrml); only flags valid for that subcommand are forwarded. STEP/glb/stl/ply/brep/xao share the geometry/include flag set (no-board-body, include-tracks/pads/zones/inner-copper/silkscreen/soldermask, fuse-shapes, fill-all-vias, component/net filters, min-distance, etc.; no-optimize-step is STEP-only); vrml uses units + models-dir/models-relative instead. Rich CLI sibling of export_3d and export_vrml. Reads the last SAVED state of the .kicad_pcb. Side-effects: Writes a 3D model to the requested output path; reads the last SAVED state of the .kicad_pcb (unsaved in-memory edits are not included); does not modify the open board. Disambiguation: export_3d_cli is the per-format kicad-cli 3D export (format selects step, glb, stl, ply, brep, xao or vrml). For the simpler provider 3D export use export_3d; for VRML only use export_vrml.",
     {
       outputPath: z.string().describe("Output 3D model file path"),
       format: z
@@ -1043,7 +1043,7 @@ export function registerExportTools(server: McpServer, callKicadScript: CommandF
   // ------------------------------------------------------
   server.tool(
     "export_sch_bom",
-    "Generate a Bill of Materials from a schematic via kicad-cli (`sch export bom`), exposing the full option set (presets, field/label lists, grouping, sorting, filtering, DNP/excluded-from-BOM handling, and field/string/ref delimiters). schematicPath is REQUIRED.",
+    "Generate a Bill of Materials from a schematic via kicad-cli (`sch export bom`), exposing the full option set (presets, field/label lists, grouping, sorting, filtering, DNP/excluded-from-BOM handling, and field/string/ref delimiters). schematicPath is REQUIRED. Side-effects: Writes a Bill of Materials (BOM) file to the requested output path; does not modify the open board or project files. Disambiguation: export_sch_bom generates a BOM from a schematic via kicad-cli. For a BOM from the PCB use export_bom; for the legacy Python-BOM intermediate XML use export_sch_python_bom.",
     {
       schematicPath: z.string().describe("Path to the .kicad_sch (required)"),
       outputPath: z.string().describe("Output BOM file path"),
@@ -1116,7 +1116,7 @@ export function registerExportTools(server: McpServer, callKicadScript: CommandF
   // ------------------------------------------------------
   server.tool(
     "export_sch_pdf",
-    "Export a schematic to PDF via kicad-cli (`sch export pdf`), exposing the full option set (drawing-sheet override, theme, black-and-white, exclude-drawing-sheet, default-font, the PDF property-popup / hierarchical-link / metadata excludes, no-background-color, and page selection). schematicPath is REQUIRED.",
+    "Export a schematic to PDF via kicad-cli (`sch export pdf`), exposing the full option set (drawing-sheet override, theme, black-and-white, exclude-drawing-sheet, default-font, the PDF property-popup / hierarchical-link / metadata excludes, no-background-color, and page selection). schematicPath is REQUIRED. Side-effects: Writes a schematic PDF to the requested output path; does not modify the open board or project files. Disambiguation: export_sch_pdf is the full-option kicad-cli schematic-to-PDF export. For the simple schematic PDF use export_schematic_pdf; for a PCB PDF use export_pcb_pdf.",
     {
       schematicPath: z.string().describe("Path to the .kicad_sch (required)"),
       outputPath: z.string().describe("Output PDF file path"),
@@ -1169,7 +1169,7 @@ export function registerExportTools(server: McpServer, callKicadScript: CommandF
   // ------------------------------------------------------
   server.tool(
     "export_sch_svg",
-    "Export a schematic to SVG via kicad-cli (`sch export svg`), one SVG per page into a directory. Exposes drawing-sheet override, theme, black-and-white, exclude-drawing-sheet, default-font, no-background-color, and page selection. schematicPath is REQUIRED.",
+    "Export a schematic to SVG via kicad-cli (`sch export svg`), one SVG per page into a directory. Exposes drawing-sheet override, theme, black-and-white, exclude-drawing-sheet, default-font, no-background-color, and page selection. schematicPath is REQUIRED. Side-effects: Writes schematic SVG files (one per page) to the requested output path; does not modify the open board or project files. Disambiguation: export_sch_svg is the full-option kicad-cli schematic-to-SVG export (one SVG per page). For the simple schematic SVG use export_schematic_svg; for a PCB SVG use export_pcb_svg.",
     {
       schematicPath: z.string().describe("Path to the .kicad_sch (required)"),
       outputDir: z.string().describe("Output directory for the SVG files"),
@@ -1210,7 +1210,7 @@ export function registerExportTools(server: McpServer, callKicadScript: CommandF
   // ------------------------------------------------------
   server.tool(
     "export_sch_dxf",
-    "Export a schematic to DXF via kicad-cli (`sch export dxf`), one DXF per page into a directory. Exposes drawing-sheet override, theme, black-and-white, exclude-drawing-sheet, default-font, and page selection. schematicPath is REQUIRED.",
+    "Export a schematic to DXF via kicad-cli (`sch export dxf`), one DXF per page into a directory. Exposes drawing-sheet override, theme, black-and-white, exclude-drawing-sheet, default-font, and page selection. schematicPath is REQUIRED. Side-effects: Writes schematic DXF files (one per page) to the requested output path; does not modify the open board or project files. Disambiguation: export_sch_dxf exports a schematic to DXF (one DXF per page). For PDF use export_sch_pdf; for SVG use export_sch_svg; for PostScript use export_sch_ps; for HPGL use export_sch_hpgl.",
     {
       schematicPath: z.string().describe("Path to the .kicad_sch (required)"),
       outputDir: z.string().describe("Output directory for the DXF files"),
@@ -1247,7 +1247,7 @@ export function registerExportTools(server: McpServer, callKicadScript: CommandF
   // ------------------------------------------------------
   server.tool(
     "export_sch_hpgl",
-    "Export a schematic to HPGL via kicad-cli (`sch export hpgl`), one plot per page into a directory. Exposes drawing-sheet override, exclude-drawing-sheet, default-font, page selection, pen size, and the origin/scale mode. schematicPath is REQUIRED.",
+    "Export a schematic to HPGL via kicad-cli (`sch export hpgl`), one plot per page into a directory. Exposes drawing-sheet override, exclude-drawing-sheet, default-font, page selection, pen size, and the origin/scale mode. schematicPath is REQUIRED. Side-effects: Writes schematic HPGL plots (one per page) to the requested output path; does not modify the open board or project files. Disambiguation: export_sch_hpgl exports a schematic to HPGL (one plot per page). For PDF use export_sch_pdf; for SVG use export_sch_svg; for DXF use export_sch_dxf.",
     {
       schematicPath: z.string().describe("Path to the .kicad_sch (required)"),
       outputDir: z.string().describe("Output directory for the HPGL files"),
@@ -1287,7 +1287,7 @@ export function registerExportTools(server: McpServer, callKicadScript: CommandF
   // ------------------------------------------------------
   server.tool(
     "export_sch_ps",
-    "Export a schematic to PostScript via kicad-cli (`sch export ps`), one PS per page into a directory. Exposes drawing-sheet override, theme, black-and-white, exclude-drawing-sheet, default-font, no-background-color, and page selection. schematicPath is REQUIRED.",
+    "Export a schematic to PostScript via kicad-cli (`sch export ps`), one PS per page into a directory. Exposes drawing-sheet override, theme, black-and-white, exclude-drawing-sheet, default-font, no-background-color, and page selection. schematicPath is REQUIRED. Side-effects: Writes schematic PostScript files (one per page) to the requested output path; does not modify the open board or project files. Disambiguation: export_sch_ps exports a schematic to PostScript (one PS per page). For PDF use export_sch_pdf; for SVG use export_sch_svg; for DXF use export_sch_dxf.",
     {
       schematicPath: z.string().describe("Path to the .kicad_sch (required)"),
       outputDir: z.string().describe("Output directory for the PostScript files"),
@@ -1328,7 +1328,7 @@ export function registerExportTools(server: McpServer, callKicadScript: CommandF
   // ------------------------------------------------------
   server.tool(
     "export_sch_python_bom",
-    "Export the legacy Python-BOM intermediate XML from a schematic via kicad-cli (`sch export python-bom`). This is the XML netlist consumed by the schematic editor's Python BOM scripts. Minimal option set (output + input only). schematicPath is REQUIRED.",
+    "Export the legacy Python-BOM intermediate XML from a schematic via kicad-cli (`sch export python-bom`). This is the XML netlist consumed by the schematic editor's Python BOM scripts. Minimal option set (output + input only). schematicPath is REQUIRED. Side-effects: Writes the legacy Python-BOM intermediate XML file to the requested output path; does not modify the open board or project files. Disambiguation: export_sch_python_bom exports only the legacy Python-BOM intermediate XML (consumed by the schematic editor Python BOM scripts). For a real BOM use export_sch_bom (schematic) or export_bom (PCB).",
     {
       schematicPath: z.string().describe("Path to the .kicad_sch (required)"),
       outputPath: z.string().describe("Output XML file path"),

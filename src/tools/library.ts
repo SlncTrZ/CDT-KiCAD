@@ -10,13 +10,14 @@ export function registerLibraryTools(server: McpServer, callKicadScript: Functio
   // List available footprint libraries
   server.tool(
     "list_libraries",
-    "List all available KiCAD footprint libraries",
+    "List all available KiCAD footprint libraries. Side-effects: None. Read-only. Disambiguation: list_libraries lists FOOTPRINT libraries. For symbol libraries use list_symbol_libraries; for footprints in a library use list_library_footprints.",
     {
       search_paths: z
         .array(z.string())
         .optional()
         .describe("Optional additional search paths for libraries"),
     },
+    { readOnlyHint: true },
     async (args: { search_paths?: string[] }) => {
       const result = await callKicadScript("list_libraries", args);
       if (result.success && result.libraries) {
@@ -43,12 +44,13 @@ export function registerLibraryTools(server: McpServer, callKicadScript: Functio
   // Search for footprints across all libraries
   server.tool(
     "search_footprints",
-    "Search for footprints matching a pattern across all libraries",
+    "Search for footprints matching a pattern across all libraries. Side-effects: None. Read-only. Disambiguation: search_footprints searches footprint libraries by pattern. For symbols use search_symbols; for JLCPCB parts use search_jlcpcb_parts.",
     {
       search_term: z.string().describe("Search term or pattern to match footprint names"),
       library: z.string().optional().describe("Optional specific library to search in"),
       limit: z.number().optional().default(50).describe("Maximum number of results to return"),
     },
+    { readOnlyHint: true },
     async (args: { search_term: string; library?: string; limit?: number }) => {
       const result = await callKicadScript("search_footprints", {
         pattern: args.search_term,
@@ -85,12 +87,13 @@ export function registerLibraryTools(server: McpServer, callKicadScript: Functio
   // List footprints in a specific library
   server.tool(
     "list_library_footprints",
-    "List all footprints in a specific KiCAD library",
+    "List all footprints in a specific KiCAD library. Side-effects: None. Read-only. Disambiguation: list_library_footprints lists footprints in ONE library. For all libraries use list_libraries; to search footprints use search_footprints.",
     {
       library_name: z.string().describe("Name of the library to list footprints from"),
       filter: z.string().optional().describe("Optional filter pattern for footprint names"),
       limit: z.number().optional().default(100).describe("Maximum number of footprints to list"),
     },
+    { readOnlyHint: true },
     async (args: { library_name: string; filter?: string; limit?: number }) => {
       const result = await callKicadScript("list_library_footprints", args);
       if (result.success && result.footprints) {
@@ -118,11 +121,12 @@ export function registerLibraryTools(server: McpServer, callKicadScript: Functio
   // Get detailed information about a specific footprint
   server.tool(
     "get_footprint_info",
-    "Get detailed information about a specific footprint",
+    "Get detailed information about a specific footprint. Side-effects: None. Read-only. Disambiguation: get_footprint_info returns detail for ONE footprint. For the list use list_library_footprints; for symbols use get_symbol_info.",
     {
       library_name: z.string().describe("Name of the library containing the footprint"),
       footprint_name: z.string().describe("Name of the footprint to get information about"),
     },
+    { readOnlyHint: true },
     async (args: { library_name: string; footprint_name: string }) => {
       const result = await callKicadScript("get_footprint_info", args);
       if (result.success && result.info) {
@@ -208,8 +212,9 @@ export function registerLibraryTools(server: McpServer, callKicadScript: Functio
       "kicad_common.json and the environment, and reported with whether the file is actually " +
       "there — which is how a stale row left over from a library migration shows itself. A " +
       '(type "Table") row is flagged as an indirection, with a count of the libraries it ' +
-      "stands for.",
+      "stands for." + " Side-effects: None. Read-only. Disambiguation: list_library_table READS a sym-lib-table or fp-lib-table. To add an entry use register_symbol_library or register_footprint_library; to remove one use remove_library_table_entry; to repoint one use set_library_table_uri.",
     { tableType, scope, projectPath, tablePath },
+    { readOnlyHint: true },
     async (args: any) => {
       const result = await callKicadScript("list_library_table", args);
       return { content: [{ type: "text" as const, text: JSON.stringify(result, null, 2) }] };
@@ -224,7 +229,7 @@ export function registerLibraryTools(server: McpServer, callKicadScript: Functio
       "rather than saved; the write is atomic and the previous contents are kept in a sibling " +
       ".mcp-backups/ directory. Use dryRun first when the target is scope='global', which " +
       'every project on the machine loads. Removing a (type "Table") row unregisters every ' +
-      "library in the table it points at, and the result says so.",
+      "library in the table it points at, and the result says so." + " Side-effects: Destructive: removes entries from the sym-lib-table or fp-lib-table (atomic write; previous contents kept in a sibling .mcp-backups/ directory). Library files themselves are not deleted. Use dryRun first when the target is scope=global. Disambiguation: remove_library_table_entry REMOVES entries from a lib-table (counterpart to register_symbol_library and register_footprint_library). To list the table use list_library_table.",
     {
       tableType,
       scope,
@@ -247,7 +252,7 @@ export function registerLibraryTools(server: McpServer, callKicadScript: Functio
     "set_library_table_uri",
     "Repoint an existing library-table entry at a different file, keeping its nickname, type " +
       "and description. Use it to move a project onto ${KIPRJMOD}-relative paths, or to follow " +
-      "a library that was relocated, without unregistering and re-registering it.",
+      "a library that was relocated, without unregistering and re-registering it." + " Side-effects: Repoints a library-table entry at a different file (edits the sym-lib-table or fp-lib-table); does not move any library file. Disambiguation: set_library_table_uri REPOINTS a library-table entry at a different file. To add an entry use register_symbol_library or register_footprint_library; to remove one use remove_library_table_entry.",
     {
       tableType,
       scope,

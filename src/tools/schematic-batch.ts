@@ -11,7 +11,7 @@ export function registerSchematicBatchTools(server: McpServer, callKicadScript: 
   // Add many components at once
   server.tool(
     "batch_add_components",
-    "Add multiple components to a schematic in one call (far fewer round-trips than add_schematic_component). Each component: {symbol:'Library:Name', reference, value?, footprint?, position:{x,y}, rotation?, includePins?, unit?}. Multi-unit parts are placed one entry per unit, sharing a reference. Reference/Value fields are auto-positioned outside the body (disable with auto_position_fields=false). Returns per-component snapped position, field positions, body_bbox, and an overall placement_bbox.",
+    "Add multiple components to a schematic in one call (far fewer round-trips than add_schematic_component). Each component: {symbol:'Library:Name', reference, value?, footprint?, position:{x,y}, rotation?, includePins?, unit?}. Multi-unit parts are placed one entry per unit, sharing a reference. Reference/Value fields are auto-positioned outside the body (disable with auto_position_fields=false). Returns per-component snapped position, field positions, body_bbox, and an overall placement_bbox. Side-effects: Rewrites the .kicad_sch file on disk; the open board is not modified. Disambiguation: batch_add_components adds MANY symbols in one call. For one symbol use add_schematic_component; for components plus wiring use batch_add_and_connect.",
     {
       schematicPath: z.string().describe("Path to the .kicad_sch file"),
       components: z
@@ -56,7 +56,7 @@ export function registerSchematicBatchTools(server: McpServer, callKicadScript: 
   // Edit many components at once
   server.tool(
     "batch_edit_schematic_components",
-    "Edit multiple existing components in one call. 'components' is a map {reference: {value?, footprint?, newReference?, ...}}; each entry is applied via the single-component editor. Returns per-reference updated/errors.",
+    "Edit multiple existing components in one call. 'components' is a map {reference: {value?, footprint?, newReference?, ...}}; each entry is applied via the single-component editor. Returns per-reference updated/errors. Side-effects: Rewrites the .kicad_sch file on disk; the open board is not modified. Disambiguation: batch_edit_schematic_components edits MANY placed schematic symbols in one call. For one symbol use edit_schematic_component.",
     {
       schematicPath: z.string().describe("Path to the .kicad_sch file"),
       components: z
@@ -76,7 +76,7 @@ export function registerSchematicBatchTools(server: McpServer, callKicadScript: 
   // Refresh lib_symbols cache from library (Update Symbol from Library)
   server.tool(
     "update_symbol_from_library",
-    "Refresh embedded lib_symbols cache entries from a KiCad symbol library (equivalent to KiCad's Update Symbol from Library). Skips mirror-cache entries (__m0, __m90, …). Flattens (power) symbols for schematic format. Pass projectsDir to update all schematics in a folder, or schematicPath for one file.",
+    "Refresh embedded lib_symbols cache entries from a KiCad symbol library (equivalent to KiCad's Update Symbol from Library). Skips mirror-cache entries (__m0, __m90, …). Flattens (power) symbols for schematic format. Pass projectsDir to update all schematics in a folder, or schematicPath for one file. Side-effects: Rewrites embedded lib_symbols cache entries in the target .kicad_sch file (or every schematic in projectsDir) on disk. Disambiguation: update_symbol_from_library refreshes EMBEDDED lib_symbols in schematics from the library. To replace lib_id references use replace_instance_lib_ids.",
     {
       projectsDir: z
         .string()
@@ -120,7 +120,7 @@ export function registerSchematicBatchTools(server: McpServer, callKicadScript: 
   // Add/update a custom property on a lib_symbols definition
   server.tool(
     "add_library_symbol_property",
-    "Add or update a custom property (Manufacturer, MPN, LCSC, etc.) on a symbol definition in the lib_symbols section. This makes the property available to all instances of that symbol in the schematic.",
+    "Add or update a custom property (Manufacturer, MPN, LCSC, etc.) on a symbol definition in the lib_symbols section. This makes the property available to all instances of that symbol in the schematic. Side-effects: Rewrites the .kicad_sch file on disk; the open board is not modified. Disambiguation: add_library_symbol_property edits a property on a symbol DEFINITION in lib_symbols (all instances). For a PLACED symbol instance use set_schematic_component_property; for a .kicad_sym library file use add_symbol_property.",
     {
       schematicPath: z.string().describe("Path to the .kicad_sch file"),
       libraryName: z.string().describe("Symbol library nickname (e.g. Device, power)"),
@@ -144,7 +144,7 @@ export function registerSchematicBatchTools(server: McpServer, callKicadScript: 
   // Replace instance lib_ids per mapping (library migration)
   server.tool(
     "replace_instance_lib_ids",
-    "Replace lib_id references in schematic symbol instances per an explicit old-to-new mapping — the mechanical layer of a library migration (e.g. eagle_import symbols to curated library symbols). Mirror-variant suffixes (__m0/__m90/__m180/__m270) get automatic angle correction; each needs its own mapping entry. Only instances are rewritten; lib_symbols is preserved (use update_symbol_from_library to refresh definitions afterwards).",
+    "Replace lib_id references in schematic symbol instances per an explicit old-to-new mapping — the mechanical layer of a library migration (e.g. eagle_import symbols to curated library symbols). Mirror-variant suffixes (__m0/__m90/__m180/__m270) get automatic angle correction; each needs its own mapping entry. Only instances are rewritten; lib_symbols is preserved (use update_symbol_from_library to refresh definitions afterwards). Side-effects: Rewrites lib_id references in schematic symbol instances in the .kicad_sch file on disk; lib_symbols definitions are preserved. Disambiguation: replace_instance_lib_ids rewrites lib_id references in schematic INSTANCES (library migration). To refresh embedded definitions use update_symbol_from_library.",
     {
       schematicPath: z.string().describe("Path to the .kicad_sch file"),
       mapping: z
@@ -171,7 +171,7 @@ export function registerSchematicBatchTools(server: McpServer, callKicadScript: 
   // Swap a symbol, preserving position/fields
   server.tool(
     "replace_schematic_component",
-    "Replace a placed component's symbol with a different one (e.g. Device:R -> Device:R_Potentiometer), preserving its position, rotation, and field values (Value/Footprint/custom). Optionally override rotation with newRotation. Returns the new pin positions.",
+    "Replace a placed component's symbol with a different one (e.g. Device:R -> Device:R_Potentiometer), preserving its position, rotation, and field values (Value/Footprint/custom). Optionally override rotation with newRotation. Returns the new pin positions. Side-effects: Rewrites the .kicad_sch file on disk; the open board is not modified. Disambiguation: replace_schematic_component swaps a placed symbol for a different one. For a PCB component use replace_component; to edit properties use edit_schematic_component.",
     {
       schematicPath: z.string().describe("Path to the .kicad_sch file"),
       reference: z.string().describe("Reference of the component to replace (e.g., D1)"),
@@ -194,7 +194,7 @@ export function registerSchematicBatchTools(server: McpServer, callKicadScript: 
   // No-connect flags on many pins
   server.tool(
     "batch_add_no_connects",
-    "Add no-connect (X) flags to multiple pins in one call, to mark intentionally unconnected pins and silence ERC. 'pins' is a list of {componentRef, pinName}.",
+    "Add no-connect (X) flags to multiple pins in one call, to mark intentionally unconnected pins and silence ERC. 'pins' is a list of {componentRef, pinName}. Side-effects: Rewrites the .kicad_sch file on disk; the open board is not modified. Disambiguation: batch_add_no_connects marks MANY pins no-connect in one call. For one pin use add_no_connect.",
     {
       schematicPath: z.string().describe("Path to the .kicad_sch file"),
       pins: z
@@ -214,7 +214,7 @@ export function registerSchematicBatchTools(server: McpServer, callKicadScript: 
   // Net labels on many pins
   server.tool(
     "batch_connect",
-    "Place net labels on multiple pins in one call to wire nets quickly. 'connections' is a map {reference: {pin: netName}} where pin is a number or name. labelType selects 'label' (sheet-local, the default) or 'global_label' (connects across all sheets by name — use this for power rails and any net that spans sheets). For local labels, if a facing label for the same net is nearby a wire is drawn instead of a duplicate label; global labels are placed one-per-pin since they join their net by name. Set replace=true to clear any existing label at a pin first. Warns about power nets missing a PWR_FLAG.",
+    "Place net labels on multiple pins in one call to wire nets quickly. 'connections' is a map {reference: {pin: netName}} where pin is a number or name. labelType selects 'label' (sheet-local, the default) or 'global_label' (connects across all sheets by name — use this for power rails and any net that spans sheets). For local labels, if a facing label for the same net is nearby a wire is drawn instead of a duplicate label; global labels are placed one-per-pin since they join their net by name. Set replace=true to clear any existing label at a pin first. Warns about power nets missing a PWR_FLAG. Side-effects: Rewrites the .kicad_sch file on disk; the open board is not modified. Disambiguation: batch_connect wires nets on MANY pins via net labels. For one pin use connect_to_net; for components plus wiring use batch_add_and_connect; for connector passthrough use connect_passthrough.",
     {
       schematicPath: z.string().describe("Path to the .kicad_sch file"),
       connections: z
@@ -247,7 +247,7 @@ export function registerSchematicBatchTools(server: McpServer, callKicadScript: 
   // Place + wire in one call
   server.tool(
     "batch_add_and_connect",
-    "Place multiple components AND wire their nets in a single call — the fewest-round-trip way to build a subcircuit. Each component is like batch_add_components plus an optional 'nets' map {pin: netName}. Components are placed first, then nets are connected via batch_connect. labelType selects 'label' (sheet-local, default) or 'global_label' (cross-sheet by name) for all the nets wired in this call.",
+    "Place multiple components AND wire their nets in a single call — the fewest-round-trip way to build a subcircuit. Each component is like batch_add_components plus an optional 'nets' map {pin: netName}. Components are placed first, then nets are connected via batch_connect. labelType selects 'label' (sheet-local, default) or 'global_label' (cross-sheet by name) for all the nets wired in this call. Side-effects: Rewrites the .kicad_sch file on disk; the open board is not modified. Disambiguation: batch_add_and_connect places components AND wires their nets in one call. For components only use batch_add_components; for wiring only use batch_connect.",
     {
       schematicPath: z.string().describe("Path to the .kicad_sch file"),
       components: z
@@ -273,8 +273,8 @@ export function registerSchematicBatchTools(server: McpServer, callKicadScript: 
         .describe(
           "Label kind used to wire the nets: 'label' = sheet-local (default); 'global_label' = cross-sheet by name",
         ),
-      origin_x: z.number().optional(),
-      origin_y: z.number().optional(),
+      origin_x: z.number().optional().describe("X offset added to every component position (mm)"),
+      origin_y: z.number().optional().describe("Y offset added to every component position (mm)"),
     },
     async (args: any) => {
       const r = await callKicadScript("batch_add_and_connect", args);

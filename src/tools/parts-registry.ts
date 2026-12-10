@@ -206,7 +206,7 @@ generating a custom footprint/symbol from scratch. Complements search_jlcpcb_par
 Default registry: PartReel (https://partreel.com) — 18k+ verified parts, no auth.
 Override with the PARTREEL_API_BASE environment variable to point at any
 compatible registry. Matches are case-insensitive substrings over the part
-name, keywords, family, and manufacturer.`,
+name, keywords, family, and manufacturer. Side-effects: None. Read-only. Disambiguation: search_parts_registry finds verified existing KiCAD footprint, symbol or 3D bundles. For JLCPCB price, stock and sourcing data use search_jlcpcb_parts; for Digi-Key use digikey_search_parts.`,
     {
       query: z
         .string()
@@ -217,6 +217,7 @@ name, keywords, family, and manufacturer.`,
         .describe("Optional category/family filter (e.g. 'Connectors', 'MCU')"),
       limit: z.number().optional().default(10).describe("Maximum number of results to return"),
     },
+    { readOnlyHint: true },
     async (args: { query: string; category?: string; limit?: number }) => {
       const limit = args.limit ?? 10;
       try {
@@ -312,10 +313,11 @@ name, keywords, family, and manufacturer.`,
     "get_registry_part",
     `Get full details for one registry part by id: description, downloadable files
 (footprint/symbol/3D), datasheet, license, and provenance. Use the id returned
-by search_parts_registry.`,
+by search_parts_registry. Side-effects: None. Read-only. Disambiguation: get_registry_part returns detail for ONE registry part by id. For JLCPCB part detail use get_jlcpcb_part; to download the part files use download_registry_part.`,
     {
       id: z.string().describe("Registry part id (from search_parts_registry)"),
     },
+    { readOnlyHint: true },
     async (args: { id: string }) => {
       try {
         const detail = await getPartDetail(args.id);
@@ -377,7 +379,7 @@ by search_parts_registry.`,
   - format="kicad_mod" -> footprint (.kicad_mod text)
   - format="kicad_sym" -> symbol    (.kicad_sym text)
   - format="step"      -> 3D model  (.step / .glb, downloaded from the asset host)
-Files are written to dest_dir with a sensible filename; returns the saved path(s).`,
+Files are written to dest_dir with a sensible filename; returns the saved path(s). Side-effects: Downloads the part file (footprint, symbol or 3D model) and writes it to dest_dir; does not modify any project. Disambiguation: download_registry_part downloads ONE registry part KiCAD file. To download the whole JLCPCB catalog use download_jlcpcb_database.`,
     {
       id: z.string().describe("Registry part id (from search_parts_registry)"),
       format: z

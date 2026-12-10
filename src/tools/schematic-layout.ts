@@ -12,7 +12,7 @@ export function registerSchematicLayoutTools(server: McpServer, callKicadScript:
   // Move a single Reference/Value field
   server.tool(
     "set_schematic_property_position",
-    "Move a component's Reference or Value field label to an absolute (x, y) coordinate (mm), optionally rotating or hiding it. Only 'Reference' and 'Value' are supported. Use autoplace_schematic_fields to place all of them automatically.",
+    "Move a component's Reference or Value field label to an absolute (x, y) coordinate (mm), optionally rotating or hiding it. Only 'Reference' and 'Value' are supported. Use autoplace_schematic_fields to place all of them automatically. Side-effects: Rewrites the .kicad_sch file on disk; the open board is not modified. Disambiguation: set_schematic_property_position moves ONE Reference or Value field label. For many use batch_set_schematic_property_positions; for automatic placement use autoplace_schematic_fields.",
     {
       schematicPath: z.string().describe("Path to the .kicad_sch file"),
       reference: z.string().describe("Component reference designator (e.g., R1, U2)"),
@@ -42,7 +42,7 @@ export function registerSchematicLayoutTools(server: McpServer, callKicadScript:
   // Move many fields in one file read/write
   server.tool(
     "batch_set_schematic_property_positions",
-    "Move many Reference/Value field labels in a single file read/write — far faster than repeated set_schematic_property_position calls. Pass an 'updates' array; each item is {reference, property:'Reference'|'Value', x, y, angle?, visible?}. Returns per-item applied/failed lists.",
+    "Move many Reference/Value field labels in a single file read/write — far faster than repeated set_schematic_property_position calls. Pass an 'updates' array; each item is {reference, property:'Reference'|'Value', x, y, angle?, visible?}. Returns per-item applied/failed lists. Side-effects: Rewrites the .kicad_sch file on disk; the open board is not modified. Disambiguation: batch_set_schematic_property_positions moves MANY field labels in one file read and write. For one field use set_schematic_property_position.",
     {
       schematicPath: z.string().describe("Path to the .kicad_sch file"),
       updates: z
@@ -76,7 +76,7 @@ export function registerSchematicLayoutTools(server: McpServer, callKicadScript:
   // Auto-position all Ref/Value fields
   server.tool(
     "autoplace_schematic_fields",
-    "Automatically reposition every component's Reference and Value field so they sit outside the component body AND outside any net labels attached to its pins, avoiding collisions with other components and already-placed fields. Like KiCAD's built-in field auto-placement but net-label aware. Optionally limit to specific references.",
+    "Automatically reposition every component's Reference and Value field so they sit outside the component body AND outside any net labels attached to its pins, avoiding collisions with other components and already-placed fields. Like KiCAD's built-in field auto-placement but net-label aware. Optionally limit to specific references. Side-effects: Rewrites the .kicad_sch file on disk; the open board is not modified. Disambiguation: autoplace_schematic_fields auto-positions Reference and Value fields outside bodies and labels. To move ONE field use set_schematic_property_position; for many use batch_set_schematic_property_positions.",
     {
       schematicPath: z.string().describe("Path to the .kicad_sch file"),
       references: z
@@ -113,7 +113,7 @@ export function registerSchematicLayoutTools(server: McpServer, callKicadScript:
       "orient_labels sets each net/global/hierarchical label's text angle and justify from " +
       "the sheet-space outward side of the pin it sits on (rotation/mirror aware), so text " +
       "reads away from the symbol body; labels not on a pin are left untouched. " +
-      "Complements autoplace_schematic_fields (which handles Reference/Value fields).",
+      "Complements autoplace_schematic_fields (which handles Reference/Value fields)." + " Side-effects: Applies netlist-safe cosmetic text edits to the .kicad_sch file on disk (dryRun=true previews without writing); never moves a symbol, pin, wire or label anchor. Disambiguation: lint_schematic_cosmetic applies netlist-safe COSMETIC cleanup (pin-name hiding, label orientation). For off-grid reporting and fixing use lint_offgrid; for label re-orientation proposals use suggest_schematic_declutter.",
     {
       schematicPath: z.string().describe("Path to the .kicad_sch file"),
       passes: z
@@ -140,7 +140,7 @@ export function registerSchematicLayoutTools(server: McpServer, callKicadScript:
 
   server.tool(
     "suggest_schematic_declutter",
-    "Re-orient overlapping net/global labels so their text lands in free space and becomes readable. Each label's (at x,y) anchor is its electrical connection point, so it is held FIXED — only the orientation (0/90/180/270) and justification change, throwing the text away from component bodies and other labels. Connectivity is never altered. DRY RUN by default: returns proposals [{name, at, from_angle, to_angle}] plus an overlap score (before/after) WITHOUT modifying the schematic. Set apply=true to rewrite the label orientations. (Phase 1: labels only; symbol spreading + wire reroute is a separate future capability.)",
+    "Re-orient overlapping net/global labels so their text lands in free space and becomes readable. Each label's (at x,y) anchor is its electrical connection point, so it is held FIXED — only the orientation (0/90/180/270) and justification change, throwing the text away from component bodies and other labels. Connectivity is never altered. DRY RUN by default: returns proposals [{name, at, from_angle, to_angle}] plus an overlap score (before/after) WITHOUT modifying the schematic. Set apply=true to rewrite the label orientations. (Phase 1: labels only; symbol spreading + wire reroute is a separate future capability.). Side-effects: Dry-run by default: returns re-orientation proposals without modifying the schematic. With apply=true, rewrites label orientations in the .kicad_sch file on disk; connectivity is never altered. Disambiguation: suggest_schematic_declutter PROPOSES label re-orientations (dry-run by default). For cosmetic cleanup use lint_schematic_cosmetic.",
     {
       schematicPath: z.string().describe("Path to the .kicad_sch file"),
       margin: z

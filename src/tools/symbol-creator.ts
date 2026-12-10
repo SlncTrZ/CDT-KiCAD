@@ -89,7 +89,7 @@ export function registerSymbolCreatorTools(server: McpServer, callKicadScript: F
       "- Pins on right side: at.x = body_right + length, angle=180 (wire goes left)\n" +
       "- Pins on top: at.y = body_top + length, angle=270 (wire goes down)\n" +
       "- Pins on bottom: at.y = body_bottom - length, angle=90 (wire goes up)\n" +
-      "- Standard pin length: 2.54 mm, standard grid: 2.54 mm",
+      "- Standard pin length: 2.54 mm, standard grid: 2.54 mm" + ". Side-effects: Creates a new symbol in a .kicad_sym library file on disk (file created if missing). Disambiguation: create_symbol creates a new symbol in a .kicad_sym LIBRARY file. To register the library use register_symbol_library; to import an existing symbol use import_symbol; to create a FOOTPRINT use create_footprint.",
     {
       libraryPath: z.string().describe("Path to the .kicad_sym file (created if missing)"),
       name: z.string().describe("Symbol name, e.g. 'TMC2209', 'MyOpAmp'"),
@@ -150,7 +150,7 @@ export function registerSymbolCreatorTools(server: McpServer, callKicadScript: F
   // ── delete_symbol ────────────────────────────────────────────────────── //
   server.tool(
     "delete_symbol",
-    "Remove a symbol from a .kicad_sym library file.",
+    "Remove a symbol from a .kicad_sym library file. Side-effects: Destructive: permanently removes a symbol from the .kicad_sym library file on disk (no undo). Disambiguation: delete_symbol removes a symbol from a .kicad_sym LIBRARY file. For a placed schematic symbol use delete_schematic_component; for a PCB component use delete_component.",
     {
       libraryPath: z.string().describe("Path to the .kicad_sym file"),
       name: z.string().describe("Symbol name to delete"),
@@ -166,10 +166,11 @@ export function registerSymbolCreatorTools(server: McpServer, callKicadScript: F
   // ── list_symbols_in_library ──────────────────────────────────────────── //
   server.tool(
     "list_symbols_in_library",
-    "List all symbol names in a .kicad_sym library file.",
+    "List all symbol names in a .kicad_sym library file. Side-effects: None. Read-only. Disambiguation: list_symbols_in_library lists symbol NAMES in a .kicad_sym file. For symbols with detail use list_library_symbols; to search use search_symbols.",
     {
       libraryPath: z.string().describe("Path to the .kicad_sym file"),
     },
+    { readOnlyHint: true },
     async (args: { libraryPath: string }) => {
       const result = await callKicadScript("list_symbols_in_library", args);
       return {
@@ -182,14 +183,14 @@ export function registerSymbolCreatorTools(server: McpServer, callKicadScript: F
   server.tool(
     "register_symbol_library",
     "Register a .kicad_sym library in KiCAD's sym-lib-table so symbols can be used in schematics. " +
-      "Run this after create_symbol when KiCAD shows 'library not found'.",
+      "Run this after create_symbol when KiCAD shows 'library not found'." + " Side-effects: Adds an entry to the sym-lib-table (project table next to the .kicad_pro, or the global user config); does not modify any library file. Disambiguation: register_symbol_library REGISTERS a .kicad_sym library in sym-lib-table. To create a symbol use create_symbol; for footprints use register_footprint_library; to remove an entry use remove_library_table_entry.",
     {
       libraryPath: z.string().describe("Full path to the .kicad_sym file"),
       libraryName: z
         .string()
         .optional()
         .describe("Nickname (default: file name without extension)"),
-      description: z.string().optional(),
+      description: z.string().optional().describe("Human-readable description of the library"),
       scope: z
         .enum(["project", "global"])
         .optional()
@@ -218,7 +219,7 @@ export function registerSymbolCreatorTools(server: McpServer, callKicadScript: F
     "add_symbol_property",
     "Add or update a custom property (Manufacturer, MPN, LCSC, etc.) on a symbol in a .kicad_sym " +
       "library file. The property is written on the symbol itself rather than on one of its " +
-      "units, so multi-unit symbols are handled correctly.",
+      "units, so multi-unit symbols are handled correctly." + " Side-effects: Modifies the .kicad_sym library file on disk. Disambiguation: add_symbol_property edits a property on a symbol in a .kicad_sym LIBRARY file. For a symbol definition inside a schematic use add_library_symbol_property; for a placed instance use set_schematic_component_property.",
     {
       libraryPath: z.string().describe("Path to the .kicad_sym file"),
       symbolName: z.string().describe("Symbol name"),
@@ -248,7 +249,7 @@ export function registerSymbolCreatorTools(server: McpServer, callKicadScript: F
     "import_symbol",
     "Copy a symbol from one .kicad_sym library into another, with optional rename and overwrite. " +
       "The target library is created if missing. A derived symbol (one using (extends ...)) needs " +
-      "its parent imported into the target first.",
+      "its parent imported into the target first." + " Side-effects: Copies a symbol into the target .kicad_sym library file (created if missing). Disambiguation: import_symbol copies a symbol BETWEEN .kicad_sym libraries. To create a new symbol use create_symbol; to export one symbol to a standalone file use export_symbol.",
     {
       sourceLibraryPath: z.string().describe("Path to the source .kicad_sym file"),
       symbolName: z.string().describe("Symbol to import"),
@@ -271,7 +272,7 @@ export function registerSymbolCreatorTools(server: McpServer, callKicadScript: F
   // ── export_symbol ─────────────────────────────────────────────────────── //
   server.tool(
     "export_symbol",
-    "Extract a single symbol from a .kicad_sym library into a standalone .kicad_sym file.",
+    "Extract a single symbol from a .kicad_sym library into a standalone .kicad_sym file. Side-effects: Extracts a single symbol into a standalone .kicad_sym file; the source library is not modified. Disambiguation: export_symbol extracts ONE symbol to a standalone .kicad_sym file. To copy a symbol between libraries use import_symbol.",
     {
       libraryPath: z.string().describe("Path to the source .kicad_sym file"),
       symbolName: z.string().describe("Symbol to export"),
@@ -290,7 +291,7 @@ export function registerSymbolCreatorTools(server: McpServer, callKicadScript: F
     "rename_symbol",
     "Rename a symbol in a .kicad_sym library, including its sub-symbol shards (name_0_1, ...) and " +
       "any (extends ...) references from derived symbols in the same library. Note: schematics that " +
-      "already place the old lib_id are NOT updated — use replace_instance_lib_ids for that.",
+      "already place the old lib_id are NOT updated — use replace_instance_lib_ids for that." + " Side-effects: Modifies the .kicad_sym library file on disk. Disambiguation: rename_symbol renames a symbol (with sub-symbol shards) in a .kicad_sym file. To create a symbol use create_symbol; to delete one use delete_symbol.",
     {
       libraryPath: z.string().describe("Path to the .kicad_sym file"),
       oldName: z.string().describe("Current symbol name"),

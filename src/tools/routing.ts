@@ -10,7 +10,7 @@ export function registerRoutingTools(server: McpServer, callKicadScript: Functio
   // Add net tool
   server.tool(
     "add_net",
-    "Create a new net on the PCB",
+    "Create a new net on the PCB. Side-effects: Modifies the open board in memory; persists only when the board is saved (save_project/save_board). Does not write any file by itself. Disambiguation: add_net creates a net on the PCB. To create a net CLASS (design-rule group) use create_netclass; to assign a net to a class use assign_net_to_class.",
     {
       name: z.string().describe("Net name"),
       netClass: z.string().optional().describe("Net class name"),
@@ -31,7 +31,7 @@ export function registerRoutingTools(server: McpServer, callKicadScript: Functio
   // Route trace tool
   server.tool(
     "route_trace",
-    "Route a trace segment between two XY points on a fixed layer. WARNING: Does NOT handle layer changes — if start and end are on different copper layers, use route_pad_to_pad instead, which automatically inserts a via.",
+    "Route a trace segment between two XY points on a fixed layer. WARNING: Does NOT handle layer changes — if start and end are on different copper layers, use route_pad_to_pad instead, which automatically inserts a via. Side-effects: Modifies the open board in memory; persists only when the board is saved (save_project/save_board). Does not write any file by itself. Disambiguation: route_trace routes one trace segment between two XY points on a FIXED layer (no layer changes). If start and end are on different copper layers use route_pad_to_pad instead (it inserts a via); for arcs use route_arc_trace; for differential pairs use route_differential_pair.",
     {
       start: z
         .object({
@@ -67,7 +67,7 @@ export function registerRoutingTools(server: McpServer, callKicadScript: Functio
   // Route arc trace tool
   server.tool(
     "route_arc_trace",
-    "Route a copper arc trace defined by start/mid/end points. Uses true PCB arc primitives when available.",
+    "Route a copper arc trace defined by start/mid/end points. Uses true PCB arc primitives when available. Side-effects: Modifies the open board in memory; persists only when the board is saved (save_project/save_board). Does not write any file by itself. Disambiguation: route_arc_trace routes a copper ARC through start, mid and end points. For straight segments use route_trace; for pad-to-pad routing use route_pad_to_pad.",
     {
       start: z
         .object({
@@ -110,7 +110,7 @@ export function registerRoutingTools(server: McpServer, callKicadScript: Functio
   // Add via tool
   server.tool(
     "add_via",
-    "Add a via to the PCB",
+    "Add a via to the PCB. Side-effects: Modifies the open board in memory; persists only when the board is saved (save_project/save_board). Does not write any file by itself. Disambiguation: add_via adds ONE via at a position. For GND stitching vias across the board use add_gnd_stitching_vias; for a via inserted automatically during layer-changing routing use route_pad_to_pad.",
     {
       position: z
         .object({
@@ -138,7 +138,7 @@ export function registerRoutingTools(server: McpServer, callKicadScript: Functio
   // Add copper pour tool
   server.tool(
     "add_copper_pour",
-    "Add a copper pour (ground/power plane) to the PCB",
+    "Add a copper pour (ground/power plane) to the PCB. Side-effects: Modifies the open board in memory; persists only when the board is saved (save_project/save_board). Does not write any file by itself. Disambiguation: add_copper_pour adds a copper pour (ground or power plane), defaulting to the board outline. For an explicitly-shaped zone use add_zone; to refill zones use refill_zones.",
     {
       layer: z.string().describe("PCB layer"),
       net: z.string().describe("Net name"),
@@ -166,7 +166,7 @@ export function registerRoutingTools(server: McpServer, callKicadScript: Functio
   // Delete trace tool
   server.tool(
     "delete_trace",
-    "Delete traces from the PCB. Can delete by UUID, position, or bulk-delete all traces on a net.",
+    "Delete traces from the PCB. Can delete by UUID, position, or bulk-delete all traces on a net. Side-effects: Destructive: permanently removes traces (by UUID, position, or all traces on a net) from the open board in memory (no undo); persists only when the board is saved. Disambiguation: delete_trace deletes traces (by UUID, position, or all traces on a net). To modify a trace instead use modify_trace; to remove a component use delete_component.",
     {
       traceUuid: z.string().optional().describe("UUID of a specific trace to delete"),
       position: z
@@ -197,7 +197,7 @@ export function registerRoutingTools(server: McpServer, callKicadScript: Functio
   // Query traces tool
   server.tool(
     "query_traces",
-    "Query traces on the board with optional filters by net, layer, or bounding box.",
+    "Query traces on the board with optional filters by net, layer, or bounding box. Side-effects: None. Read-only query. Disambiguation: query_traces READS traces (with net, layer or bounding-box filters). For copper zones use query_zones; to route new traces use route_trace.",
     {
       net: z.string().optional().describe("Filter by net name"),
       layer: z.string().optional().describe("Filter by layer name"),
@@ -229,7 +229,7 @@ export function registerRoutingTools(server: McpServer, callKicadScript: Functio
   // Query zones tool
   server.tool(
     "query_zones",
-    "Query copper zones (filled pours) on the board with optional filters by net, layer, or bounding box. Returns zone net, layers, priority, fill state, and bounding box. Useful for auditing power planes and GND pours that query_traces does not include.",
+    "Query copper zones (filled pours) on the board with optional filters by net, layer, or bounding box. Returns zone net, layers, priority, fill state, and bounding box. Useful for auditing power planes and GND pours that query_traces does not include. Side-effects: None. Read-only query. Disambiguation: query_zones READS copper zones (filled pours). For traces use query_traces; to refill zones use refill_zones; to add a zone use add_zone.",
     {
       net: z.string().optional().describe("Filter by net name"),
       layer: z
@@ -277,7 +277,7 @@ export function registerRoutingTools(server: McpServer, callKicadScript: Functio
   // ------------------------------------------------------
   server.tool(
     "add_gnd_stitching_vias",
-    "Drop GND stitching vias across the board with collision checking against every non-GND segment, via, and pad on every copper layer (PTH vias penetrate the full stackup, so missing any one layer is the classic silent-short failure mode). Three combinable strategies: `grid` (regular grid across the interior), `around_refs` (densify around named ICs), and `in_zones` (only place vias inside an actual GND copper zone). Supports `dryRun` to preview placements without writing.",
+    "Drop GND stitching vias across the board with collision checking against every non-GND segment, via, and pad on every copper layer (PTH vias penetrate the full stackup, so missing any one layer is the classic silent-short failure mode). Three combinable strategies: `grid` (regular grid across the interior), `around_refs` (densify around named ICs), and `in_zones` (only place vias inside an actual GND copper zone). Supports `dryRun` to preview placements without writing. Side-effects: Adds vias to the open board in memory (dryRun=true previews placements without writing); persists only when the board is saved. Disambiguation: add_gnd_stitching_vias drops MANY GND stitching vias by strategy (grid, around_refs, in_zones). For a single via use add_via.",
     {
       gndNet: z
         .string()
@@ -349,7 +349,7 @@ export function registerRoutingTools(server: McpServer, callKicadScript: Functio
   // Get nets list tool
   server.tool(
     "get_nets_list",
-    "Get a list of all nets in the PCB with optional statistics.",
+    "Get a list of all nets in the PCB with optional statistics. Side-effects: None. Read-only. Disambiguation: get_nets_list lists all PCB nets. For schematic nets use list_schematic_nets; for one net connections use get_net_connections; for pads on a net use get_net_pads.",
     {
       includeStats: z
         .boolean()
@@ -357,6 +357,7 @@ export function registerRoutingTools(server: McpServer, callKicadScript: Functio
         .describe("Include statistics (track count, total length, etc.)"),
       unit: z.enum(["mm", "mil", "inch"]).optional().describe("Unit for length measurements"),
     },
+    { readOnlyHint: true },
     async (args: any) => {
       const result = await callKicadScript("get_nets_list", args);
       return {
@@ -373,7 +374,7 @@ export function registerRoutingTools(server: McpServer, callKicadScript: Functio
   // Modify trace tool
   server.tool(
     "modify_trace",
-    "Modify an existing trace (change width, layer, or net).",
+    "Modify an existing trace (change width, layer, or net). Side-effects: Modifies the open board in memory; persists only when the board is saved (save_project/save_board). Does not write any file by itself. Disambiguation: modify_trace changes a trace width, layer or net. To delete traces use delete_trace; to route a new trace use route_trace.",
     {
       traceUuid: z.string().describe("UUID of the trace to modify"),
       width: z.number().optional().describe("New trace width in mm"),
@@ -396,7 +397,7 @@ export function registerRoutingTools(server: McpServer, callKicadScript: Functio
   // Create netclass tool
   server.tool(
     "create_netclass",
-    "Create a new net class with custom design rules, optionally assigning nets to it immediately.",
+    "Create a new net class with custom design rules, optionally assigning nets to it immediately. Side-effects: Modifies the open board's net classes and design rules in memory; persists only when the board is saved. Disambiguation: create_netclass creates a net class (a design-rule group). To create a single net use add_net; to assign a net to a class use assign_net_to_class.",
     {
       name: z.string().describe("Net class name"),
       traceWidth: z.number().optional().describe("Default trace width in mm"),
@@ -429,7 +430,7 @@ export function registerRoutingTools(server: McpServer, callKicadScript: Functio
   server.tool(
     "set_net_color",
     "Set or clear a net's display color override (the PCB editor's 'Net colors' panel). " +
-      "Persisted to the project's net_settings.net_colors; does not affect routing or design rules.",
+      "Persisted to the project's net_settings.net_colors; does not affect routing or design rules." + " Side-effects: Persists the net color override in the project net settings; does not affect routing or design rules. Disambiguation: set_net_color only changes a net display color override. For design rules use create_netclass or assign_net_to_class.",
     {
       net: z.string().describe("Name of the net"),
       color: z
@@ -457,7 +458,7 @@ export function registerRoutingTools(server: McpServer, callKicadScript: Functio
   // Route differential pair tool
   server.tool(
     "route_differential_pair",
-    "Route a differential pair between two sets of points.",
+    "Route a differential pair between two sets of points. Side-effects: Modifies the open board in memory; persists only when the board is saved (save_project/save_board). Does not write any file by itself. Disambiguation: route_differential_pair routes a differential pair (positive plus negative). For a single-ended trace use route_trace; for pad-to-pad use route_pad_to_pad.",
     {
       positivePad: z
         .object({
@@ -493,7 +494,7 @@ export function registerRoutingTools(server: McpServer, callKicadScript: Functio
   // Refill zones tool
   server.tool(
     "refill_zones",
-    "Refill all copper zones on the board. WARNING: SWIG path has known segfault risk (see KNOWN_ISSUES.md). Prefer using IPC backend (KiCAD open) or triggering zone fill via KiCAD UI instead.",
+    "Refill all copper zones on the board. WARNING: SWIG path has known segfault risk (see KNOWN_ISSUES.md). Prefer using IPC backend (KiCAD open) or triggering zone fill via KiCAD UI instead. Side-effects: Refills all copper zones on the open board in memory; persists only when the board is saved. WARNING: the SWIG path has a known segfault risk, prefer the IPC backend or KiCad UI. Disambiguation: refill_zones refills EXISTING copper zones. To add a new zone use add_zone (or add_copper_pour); to read zones use query_zones.",
     {},
     async (args: any) => {
       const result = await callKicadScript("refill_zones", args);
@@ -511,7 +512,7 @@ export function registerRoutingTools(server: McpServer, callKicadScript: Functio
   // Route pad to pad tool
   server.tool(
     "route_pad_to_pad",
-    "PREFERRED tool for pad-to-pad routing. Looks up pad positions automatically, detects the net from the pad, and — critically — if the two pads are on different copper layers (e.g. J1 on F.Cu and J2 on B.Cu) automatically inserts a via at the midpoint so the connection is complete. Always use this instead of route_trace when routing between named component pads.",
+    "PREFERRED tool for pad-to-pad routing. Looks up pad positions automatically, detects the net from the pad, and — critically — if the two pads are on different copper layers (e.g. J1 on F.Cu and J2 on B.Cu) automatically inserts a via at the midpoint so the connection is complete. Always use this instead of route_trace when routing between named component pads. Side-effects: Modifies the open board in memory; persists only when the board is saved (save_project/save_board). Does not write any file by itself. Disambiguation: route_pad_to_pad is the preferred pad-to-pad router: it looks up pad positions, detects the net, and inserts a via when the pads are on different layers. For a fixed-layer segment between XY points use route_trace; for arcs use route_arc_trace; for differential pairs use route_differential_pair.",
     {
       fromRef: z.string().describe("Reference of the source component (e.g. 'U2')"),
       fromPad: z
@@ -536,7 +537,7 @@ export function registerRoutingTools(server: McpServer, callKicadScript: Functio
   // Copy routing pattern tool
   server.tool(
     "copy_routing_pattern",
-    "Copy routing pattern (traces and vias) from a group of source components to a matching group of target components. The offset is calculated automatically from the position difference between the first source and first target component. Useful for replicating routing between identical circuit blocks.",
+    "Copy routing pattern (traces and vias) from a group of source components to a matching group of target components. The offset is calculated automatically from the position difference between the first source and first target component. Useful for replicating routing between identical circuit blocks. Side-effects: Modifies the open board in memory; persists only when the board is saved (save_project/save_board). Does not write any file by itself. Disambiguation: copy_routing_pattern copies routing between identical circuit blocks. To route fresh traces use route_trace or route_pad_to_pad.",
     {
       sourceRefs: z
         .array(z.string())

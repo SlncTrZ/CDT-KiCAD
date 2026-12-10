@@ -118,8 +118,16 @@ type ToolHandler = (args: any) => Promise<ToolResult>;
 function captureTools(): Map<string, ToolHandler> {
   const tools = new Map<string, ToolHandler>();
   const fakeServer = {
-    tool: (name: string, _desc: string, _schema: unknown, handler: ToolHandler) => {
-      tools.set(name, handler);
+    // server.tool() takes an optional 5th annotations arg (readOnlyHint);
+    // the handler is always the last arg.
+    tool: (
+      name: string,
+      _desc: string,
+      _schema: unknown,
+      handlerOrAnnotations: unknown,
+      maybeHandler?: ToolHandler,
+    ) => {
+      tools.set(name, (maybeHandler ?? handlerOrAnnotations) as ToolHandler);
     },
   };
   registerPartsRegistryTools(fakeServer as any);

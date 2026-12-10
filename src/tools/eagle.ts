@@ -5,7 +5,7 @@ export function registerEagleTools(server: McpServer, callKicadScript: Function)
   server.tool(
     "import_eagle_project",
     "Import an Eagle project (.brd + .sch) and convert it to a KiCad project. " +
-      "Converts the PCB layout via kicad-cli and translates the schematic from Eagle XML to KiCad S-expression format.",
+      "Converts the PCB layout via kicad-cli and translates the schematic from Eagle XML to KiCad S-expression format." + " Side-effects: Creates a converted KiCad project from the Eagle .brd and .sch files; the source files are not modified. Disambiguation: import_eagle_project converts an Eagle PROJECT (.brd plus .sch) to KiCad. For a vendor PCB file only use import_pcb.",
     {
       board_file: z.string().describe("Absolute path to the Eagle .brd board file"),
       schematic_file: z

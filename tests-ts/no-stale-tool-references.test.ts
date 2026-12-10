@@ -33,8 +33,16 @@ type Handler = (args: Record<string, unknown>) => Promise<{ content: { text: str
 function recordRouterTools(): Map<string, Handler> {
   const handlers = new Map<string, Handler>();
   const fakeServer = {
-    tool: (name: string, _description: string, _schema: unknown, handler: Handler) => {
-      handlers.set(name, handler);
+    // server.tool() takes an optional 5th annotations arg (readOnlyHint);
+    // the handler is always the last arg.
+    tool: (
+      name: string,
+      _description: string,
+      _schema: unknown,
+      handlerOrAnnotations: unknown,
+      maybeHandler?: Handler,
+    ) => {
+      handlers.set(name, (maybeHandler ?? handlerOrAnnotations) as Handler);
     },
   };
   // The command function is never called by the discovery tools: they only read

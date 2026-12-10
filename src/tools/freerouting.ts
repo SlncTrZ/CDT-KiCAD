@@ -19,7 +19,7 @@ export function registerFreeroutingTools(server: McpServer, callKicadScript: Fun
   // unrouted count to zero.
   server.tool(
     "autoroute",
-    "Run Freerouting autorouter on the current PCB. Exports to Specctra DSN, runs Freerouting CLI, and imports the routed SES result. Requires Java 11+ and freerouting.jar (see check_freerouting). Set `attempts` > 1 to run best-of-N: Freerouting is invoked multiple times with varied `--max-passes`, each result is scored by (nets_routed * 1000 + segments, +50000 bonus when every `targetNets` entry routed), and the winning SES is imported. Single-attempt behaviour is unchanged when `attempts` is omitted.",
+    "Run Freerouting autorouter on the current PCB. Exports to Specctra DSN, runs Freerouting CLI, and imports the routed SES result. Requires Java 11+ and freerouting.jar (see check_freerouting). Set `attempts` > 1 to run best-of-N: Freerouting is invoked multiple times with varied `--max-passes`, each result is scored by (nets_routed * 1000 + segments, +50000 bonus when every `targetNets` entry routed), and the winning SES is imported. Single-attempt behaviour is unchanged when `attempts` is omitted. Side-effects: Modifies the open board in memory by importing the routed SES result; intermediate DSN/SES files are kept next to the board only if keepArtifacts=true, otherwise they are staged in a temporary directory and removed. Disambiguation: autoroute is the single-word exception to the <domain>_<action> naming rule: it is the Freerouting entry point (its own category) and the name of the backend command. For the manual DSN/SES workflow use export_dsn then import_ses instead; run check_freerouting first to verify prerequisites.",
     {
       boardPath: z.string().optional().describe("Path to .kicad_pcb file (default: current board)"),
       freeroutingJar: z
@@ -86,7 +86,7 @@ export function registerFreeroutingTools(server: McpServer, callKicadScript: Fun
   // Export DSN only
   server.tool(
     "export_dsn",
-    "Export the current PCB to Specctra DSN format. Useful for manual Freerouting workflow or external autorouters.",
+    "Export the current PCB to Specctra DSN format. Useful for manual Freerouting workflow or external autorouters. Side-effects: Writes the Specctra DSN file to the requested path; does not modify the open board. Disambiguation: export_dsn exports the PCB to Specctra DSN for external or manual autorouting. For the one-call Freerouting run use autoroute; to import a routed result use import_ses.",
     {
       boardPath: z.string().optional().describe("Path to .kicad_pcb file (default: current board)"),
       outputPath: z
@@ -110,7 +110,7 @@ export function registerFreeroutingTools(server: McpServer, callKicadScript: Fun
   // Import SES
   server.tool(
     "import_ses",
-    "Import a Specctra SES (session) file into the current PCB. Use after running Freerouting externally.",
+    "Import a Specctra SES (session) file into the current PCB. Use after running Freerouting externally. Side-effects: Imports the routed SES result (traces and vias) into the open board in memory; persists only when the board is saved. Disambiguation: import_ses imports a routed Specctra SES file into the PCB. For the one-call Freerouting run use autoroute; to export for manual routing use export_dsn.",
     {
       sesPath: z.string().describe("Path to the .ses file to import"),
       boardPath: z.string().optional().describe("Path to .kicad_pcb file (default: current board)"),
@@ -131,10 +131,11 @@ export function registerFreeroutingTools(server: McpServer, callKicadScript: Fun
   // Check Freerouting dependencies
   server.tool(
     "check_freerouting",
-    "Check if Java and Freerouting JAR are available on the system. Run this before autoroute to verify prerequisites.",
+    "Check if Java and Freerouting JAR are available on the system. Run this before autoroute to verify prerequisites. Side-effects: None. Read-only. Disambiguation: check_freerouting only verifies Java and freerouting.jar prerequisites. To run the autorouter use autoroute; for the manual workflow use export_dsn then import_ses.",
     {
       freeroutingJar: z.string().optional().describe("Path to freerouting.jar to check"),
     },
+    { readOnlyHint: true },
     async (args: any) => {
       const result = await callKicadScript("check_freerouting", args);
       return {

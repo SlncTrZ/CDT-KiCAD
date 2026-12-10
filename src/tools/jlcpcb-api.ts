@@ -21,7 +21,7 @@ Sources (no API credentials required by default):
     JLCPCB_API_SECRET are set.
 
 One-time setup; downloads resume automatically if interrupted. Re-run with
-force=true to refresh.`,
+force=true to refresh. Side-effects: Downloads the JLCPCB catalog (about 1.5 GB for the in-stock subset, about 10 GB extracted for the full catalog) and writes the local SQLite database; does not modify any project. Disambiguation: download_jlcpcb_database downloads the whole JLCPCB catalog DB (needed before search_jlcpcb_parts works offline). To download one registry part's files use download_registry_part.`,
     {
       force: z
         .boolean()
@@ -84,7 +84,7 @@ Provides real pricing, stock info, and library type (Basic parts = free assembly
 
 Use this to find components with exact specifications and cost optimization.
 
-For a verified, ready-to-use KiCAD footprint/symbol/3D bundle (rather than sourcing/stock data), use search_parts_registry instead.`,
+For a verified, ready-to-use KiCAD footprint/symbol/3D bundle (rather than sourcing/stock data), use search_parts_registry instead. Side-effects: None. Read-only. Disambiguation: search_jlcpcb_parts searches the JLCPCB catalog for sourcing data (price, stock, assembly tier). For a verified ready-to-use footprint, symbol or 3D bundle use search_parts_registry; for Digi-Key use digikey_search_parts.`,
     {
       query: z
         .string()
@@ -111,6 +111,7 @@ For a verified, ready-to-use KiCAD footprint/symbol/3D bundle (rather than sourc
         .describe("Only show parts with available stock"),
       limit: z.number().optional().default(20).describe("Maximum number of results to return"),
     },
+    { readOnlyHint: true },
     async (args: any) => {
       const result = await callKicadScript("search_jlcpcb_parts", args);
       if (result.success && result.parts) {
@@ -171,10 +172,11 @@ When JLCPCB Open Platform credentials are configured (JLCPCB_APP_ID / JLCPCB_API
 JLCPCB_API_SECRET, e.g. in a project-root .env), this performs a REAL-TIME lookup — live
 stock, tiered pricing, parameters and library type — and falls back to the local snapshot
 database if the API call fails or no credentials are set. The response reports which backend
-answered via "source" ("live-api" vs "local-db").`,
+answered via "source" ("live-api" vs "local-db"). Side-effects: None. Read-only. Disambiguation: get_jlcpcb_part returns detail for ONE JLCPCB part by LCSC number. For registry part detail use get_registry_part; for a datasheet URL use get_datasheet_url.`,
     {
       lcsc_number: z.string().describe("LCSC part number (e.g., 'C25804', 'C2286')"),
     },
+    { readOnlyHint: true },
     async (args: { lcsc_number: string }) => {
       const result = await callKicadScript("get_jlcpcb_part", args);
       if (result.success && result.part) {
@@ -235,8 +237,9 @@ answered via "source" ("live-api" vs "local-db").`,
   // Get JLCPCB database statistics
   server.tool(
     "get_jlcpcb_database_stats",
-    "Get statistics about the local JLCPCB parts database",
+    "Get statistics about the local JLCPCB parts database. Side-effects: None. Read-only. Disambiguation: get_jlcpcb_database_stats reports statistics about the LOCAL JLCPCB database. For part detail use get_jlcpcb_part; for catalog search use search_jlcpcb_parts.",
     {},
+    { readOnlyHint: true },
     async () => {
       const result = await callKicadScript("get_jlcpcb_database_stats", {});
       if (result.success) {
@@ -275,7 +278,7 @@ answered via "source" ("live-api" vs "local-db").`,
     `Suggest alternative JLCPCB parts for a given component.
 
 Finds similar parts that may be cheaper, have more stock, or are Basic library type.
-Useful for cost optimization and finding alternatives when parts are out of stock.`,
+Useful for cost optimization and finding alternatives when parts are out of stock. Side-effects: None. Queries the JLCPCB catalog; no local state is modified. Disambiguation: suggest_jlcpcb_alternatives suggests cheaper or in-stock JLCPCB alternatives for a part. To search the catalog directly use search_jlcpcb_parts.`,
     {
       lcsc_number: z.string().describe("Reference LCSC part number to find alternatives for"),
       limit: z.number().optional().default(5).describe("Maximum number of alternatives to return"),
