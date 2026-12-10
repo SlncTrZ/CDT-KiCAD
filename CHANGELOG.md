@@ -1,6 +1,6 @@
 # CDT-KiCAD release notes
 
-## Unreleased
+## 0.1.5 — 2026-12-10
 
 ### TDQS fixes (Phase 2)
 
@@ -15,6 +15,13 @@
 
 - Pin `networkx==3.6.1` in the Python lockfiles: CI runs Python 3.11 and
   networkx >= 3.7 requires Python >= 3.12.
+- Pin `numpy==2.4.6` in the Python lockfiles: numpy 2.5.5 requires
+  Python >= 3.12 (2.4.0 is yanked).
+- Pin `pytest==9.1.1` in `requirements-dev.lock` (`pytest>=7.4.0,<9.2` in
+  `requirements-dev.txt`): pytest 9.2.0 `MonkeyPatch.setattr` (#10644 fix)
+  deletes auto-created `MagicMock` children of the shared `pcbnew` stub on
+  teardown, breaking 10 behavioral tests + 1 error. 9.1.1 is the last good
+  release; unpin when upstream fixes the mock interaction.
 
 ### Docs
 

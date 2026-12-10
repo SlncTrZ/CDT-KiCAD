@@ -1,6 +1,6 @@
 # CDT-KiCAD — Release and deployment
 
-**CDT release:** `0.1.4` · tag `v.0.1.4` · contract `cdt-kicad-contract-v2`. The upstream software baseline `v2.7.0` is **not** the CDT release version.
+**CDT release:** `0.1.5` · tag `v.0.1.5` · contract `cdt-kicad-contract-v2`. The upstream software baseline `v2.7.0` is **not** the CDT release version.
 
 GitHub [source releases](https://github.com/SlncTrZ/CDT-KiCAD/releases) do not imply a Windows executable or native KiCad runtime has been installed. The declared accepted target is **KiCad 10.0.6 / Windows 11**, CLI/native. Other builds/GUI IPC need their own measured acceptance.
 
