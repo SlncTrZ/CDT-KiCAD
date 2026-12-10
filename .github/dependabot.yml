@@ -1,0 +1,15 @@
+# Keep dependencies current: npm (including package-lock.json) and pip.
+# Lockfiles: requirements.lock is pip-compile output for requirements.txt;
+# requirements-dev.lock is pip-compile output for requirements-dev.txt.
+# Regenerate with: pip-compile --output-file requirements.lock requirements.txt
+#                  pip-compile --output-file requirements-dev.lock requirements-dev.txt
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+  - package-ecosystem: "pip"
+    directory: "/"
+    schedule:
+      interval: "weekly"

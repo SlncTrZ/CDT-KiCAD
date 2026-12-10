@@ -28,6 +28,33 @@ jobs:
       - run: npm run docs:tools:check
       - run: npm run test:queue-load
 
+  npm-audit:
+    # Guards the critical class (proxy-addr). Tighten to --audit-level=high
+    # once the zod 4.x migration lands (zod <4.6.6 is the one remaining high).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm audit --omit=dev --audit-level=critical
+
+  pip-audit:
+    # Audits the pinned lockfiles (verified clean 2026-12-10), not the
+    # open-ended >= ranges, so the gate checks exactly what CI installs.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m pip install --upgrade pip
+      - run: pip install pip-audit
+      - run: pip-audit -r requirements.lock
+      - run: pip-audit -r requirements-dev.lock
+
   python-compile:
     # Cheap cross-platform syntax sanity. This is not behavioral/native PASS.
     runs-on: ubuntu-latest
@@ -51,7 +78,7 @@ jobs:
           python-version: "3.11"
           cache: pip
       - run: python -m pip install --upgrade pip
-      - run: python -m pip install -r requirements-dev.txt
+      - run: python -m pip install -r requirements-dev.lock
       - run: python -m compileall -q python scripts/download_jlcpcb.py
       - name: Full behavioral suite (verified baseline quarantines only)
         run: python scripts/run-python-behavioral.py
