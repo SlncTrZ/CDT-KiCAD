@@ -42,7 +42,7 @@ kicad-skip==0.2.5
     # via -r requirements.txt
 networkx==3.6.1
     # via pymupdf
-numpy==2.5.5
+numpy==2.4.6
     # via
     #   onnxruntime
     #   pymupdf
