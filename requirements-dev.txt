@@ -10,7 +10,7 @@
 # stub, breaking 10 python-behavioral tests + 1 error. Keep pytest
 # below 9.2 until upstream fixes the interaction (option b:
 # pre-create the patched attrs in tests/conftest.py — follow-up).
-pytest>=7.4.0,<9.2
+pytest>=9.2.0,<9.3
 pytest-cov>=4.1.0
 pytest-asyncio>=0.21.0
 pytest-mock>=3.11.0
