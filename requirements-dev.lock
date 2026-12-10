@@ -187,7 +187,7 @@ pymupdf4llm==2.2
     #   pymupdf-layout
 pynng==0.9.0
     # via kicad-python
-pytest==9.2.0
+pytest==9.1.1
     # via
     #   -r requirements-dev.txt
     #   pytest-asyncio
