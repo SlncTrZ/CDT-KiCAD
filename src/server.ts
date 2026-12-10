@@ -4,7 +4,7 @@
 
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { spawn, exec, ChildProcess } from "child_process";
+import { spawn, execFile, ChildProcess } from "child_process";
 import { randomUUID } from "crypto";
 import { existsSync } from "fs";
 import { join, dirname } from "path";
@@ -13,7 +13,11 @@ import { LocalKiCADRuntimeAdapter } from "./runtime/local-kicad-runtime-adapter.
 import type { KiCADRuntimePort } from "./runtime/kicad-runtime-port.js";
 import { RemoteKiCADRuntimeAdapter } from "./runtime/remote-kicad-runtime-adapter.js";
 import { MAX_TRANSPORT_DEADLINE_MS, RuntimeTransportFailure } from "./runtime/runtime-transport.js";
-import { deriveKiCadSitePackages, findPythonExecutable } from "./runtime/python-discovery.js";
+import {
+  deriveKiCadSitePackages,
+  findPythonExecutable,
+  LEGACY_KICAD_SITE_PACKAGES,
+} from "./runtime/python-discovery.js";
 import { computeCommandTimeout, DEFAULT_COMMAND_TIMEOUT_MS } from "./command-timeout.js";
 import { PROVIDER_ID, PROVIDER_VERSION } from "./provider-contract.js";
 import { createContractToolTarget } from "./tool-contract-boundary.js";
@@ -397,10 +401,12 @@ export class KiCADMcpServer {
         errors.push(`Python executable not found: ${pythonExe}`);
 
         if (isWindows) {
-          errors.push("Windows: Install KiCAD 9.0+ from https://www.kicad.org/download/windows/");
+          errors.push(
+            "Windows: Install KiCad 10.0.6+ from https://www.kicad.org/download/windows/",
+          );
           errors.push("Or run: .\\setup-windows.ps1 for automatic configuration");
         } else if (isLinux) {
-          errors.push("Linux: Install KiCAD 9.0+ or set KICAD_PYTHON environment variable");
+          errors.push("Linux: Install KiCad 10.0.6+ or set KICAD_PYTHON environment variable");
           errors.push("Set KICAD_PYTHON to specify a custom Python path");
         }
       }
@@ -412,13 +418,14 @@ export class KiCADMcpServer {
           stdout: string;
           stderr: string;
         }>((resolve, reject) => {
-          exec(
-            `"${pythonExe}" --version`,
+          execFile(
+            pythonExe,
+            ["--version"],
             {
               timeout: 3000,
               env: { ...process.env },
             },
-            (error: any, stdout: string, stderr: string) => {
+            (error, stdout, stderr) => {
               if (error) {
                 reject(error);
               } else {
@@ -429,10 +436,10 @@ export class KiCADMcpServer {
         });
 
         logger.info(`Python version check passed: ${stdout.trim()}`);
-      } catch (error: any) {
+      } catch (error) {
         pythonExecutableAvailable = false;
         errors.push(`Python executable not found in PATH: ${pythonExe}`);
-        errors.push(`Error: ${error.message}`);
+        errors.push(`Error: ${error instanceof Error ? error.message : String(error)}`);
         errors.push("Set KICAD_PYTHON environment variable to specify full path");
 
         if (isLinux) {
@@ -463,20 +470,19 @@ export class KiCADMcpServer {
       } else {
         logger.info("Validating pcbnew module access...");
 
-        const testCommand = `"${pythonExe}" -c "import pcbnew; print('OK')"`;
-
         try {
           const { stdout, stderr } = await new Promise<{
             stdout: string;
             stderr: string;
           }>((resolve, reject) => {
-            exec(
-              testCommand,
+            execFile(
+              pythonExe,
+              ["-c", "import pcbnew; print('OK')"],
               {
                 timeout: 5000,
                 env: { ...process.env },
               },
-              (error: any, stdout: string, stderr: string) => {
+              (error, stdout, stderr) => {
                 if (error) {
                   reject(error);
                 } else {
@@ -495,10 +501,10 @@ export class KiCADMcpServer {
               errors.push("");
               errors.push("Windows troubleshooting:");
               errors.push(
-                "1. Set PYTHONPATH=C:\\Program Files\\KiCad\\9.0\\lib\\python3\\dist-packages",
+                "1. Set PYTHONPATH=C:\\Program Files\\KiCad\\10.0\\lib\\python3\\dist-packages",
               );
               errors.push(
-                '2. Test: "C:\\Program Files\\KiCad\\9.0\\bin\\python.exe" -c "import pcbnew"',
+                '2. Test: "C:\\Program Files\\KiCad\\10.0\\bin\\python.exe" -c "import pcbnew"',
               );
               errors.push("3. Run: .\\setup-windows.ps1 for automatic fix");
               errors.push("4. See: docs/WINDOWS_TROUBLESHOOTING.md");
@@ -506,8 +512,10 @@ export class KiCADMcpServer {
           } else {
             logger.info("✓ pcbnew module validated successfully");
           }
-        } catch (error: any) {
-          errors.push(`pcbnew validation failed: ${error.message}`);
+        } catch (error) {
+          errors.push(
+            `pcbnew validation failed: ${error instanceof Error ? error.message : String(error)}`,
+          );
 
           if (isWindows) {
             errors.push("");
@@ -602,7 +610,7 @@ export class KiCADMcpServer {
       }
       // PYTHONPATH precedence: explicit env override → site-packages derived
       // from the detected KiCAD python (any version / install location) →
-      // legacy 9.0 fallback as a last resort.
+      // legacy 10.0 fallback as a last resort.
       const derivedSitePackages = deriveKiCadSitePackages(pythonExe);
       if (derivedSitePackages && !process.env.PYTHONPATH) {
         logger.info(`Using KiCAD site-packages: ${derivedSitePackages}`);
@@ -611,10 +619,7 @@ export class KiCADMcpServer {
         stdio: ["pipe", "pipe", "pipe"],
         env: {
           ...process.env,
-          PYTHONPATH:
-            process.env.PYTHONPATH ||
-            derivedSitePackages ||
-            "C:/Program Files/KiCad/9.0/lib/python3/dist-packages",
+          PYTHONPATH: process.env.PYTHONPATH || derivedSitePackages || LEGACY_KICAD_SITE_PACKAGES,
         },
       });
 

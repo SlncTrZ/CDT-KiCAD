@@ -24,7 +24,7 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm run lint:ts
-      - run: npm run test:ts
+      - run: npm run test:ts:coverage
       - run: npm run docs:tools:check
       - run: npm run test:queue-load
 

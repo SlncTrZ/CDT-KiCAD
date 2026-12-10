@@ -52,7 +52,7 @@ export function getWindowsKiCadPythonCandidates(): string[] {
 /**
  * Derive the KiCAD bundled-Python site-packages path for a detected python.exe,
  * so PYTHONPATH follows the *same* install we picked (any version, Program Files
- * or per-user %LOCALAPPDATA%) instead of a hardcoded KiCad 9.0 path.
+ * or per-user %LOCALAPPDATA%) instead of a hardcoded KiCad 10.0 path.
  *
  * KiCAD on Windows installs python at `<root>/<version>/bin/python.exe`, with
  * pcbnew under `<...>/bin/Lib/site-packages` (older/alt layouts use
@@ -190,13 +190,13 @@ export function findPythonExecutable(scriptPath: string): string {
   return isWindows ? "python.exe" : "python3";
 }
 
-/** Legacy KiCad 9.0 fallback used only when no explicit or derived path exists. */
-export const LEGACY_KICAD_SITE_PACKAGES = "C:/Program Files/KiCad/9.0/lib/python3/dist-packages";
+/** Legacy KiCad 10.0 fallback used only when no explicit or derived path exists. */
+export const LEGACY_KICAD_SITE_PACKAGES = "C:/Program Files/KiCad/10.0/lib/python3/dist-packages";
 
 /**
  * Resolve the PYTHONPATH for spawning the worker.
  * Precedence: explicit env override → site-packages derived from the detected
- * KiCAD python (any version / install location) → legacy 9.0 fallback.
+ * KiCAD python (any version / install location) → legacy 10.0 fallback.
  */
 export function resolveWorkerPythonPath(pythonExe: string): string {
   if (process.env.PYTHONPATH) return process.env.PYTHONPATH;

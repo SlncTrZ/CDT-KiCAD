@@ -24,7 +24,7 @@ export interface OperationReceipt {
   state?: OperationReceiptState;
   backend_owner?: string;
   reconciliation?: OperationReconciliation;
-  result?: any;
+  result?: unknown;
 }
 
 export type BeginResult =
@@ -61,11 +61,7 @@ const SAFE_READ_PREFIXES = [
   "system_",
 ];
 
-const SAFE_READ_COMMANDS = new Set([
-  "help",
-  "_warmup",
-  "_reconcile_operation",
-]);
+const SAFE_READ_COMMANDS = new Set(["help", "_warmup", "_reconcile_operation"]);
 
 function stableValue(value: unknown): unknown {
   if (Array.isArray(value)) {
@@ -119,11 +115,7 @@ export function splitOperationId(params: Record<string, unknown> | null | undefi
 export class OperationReceiptStore {
   private readonly receipts = new Map<string, OperationReceipt>();
 
-  public begin(
-    operationId: string,
-    command: string,
-    params: Record<string, unknown>,
-  ): BeginResult {
+  public begin(operationId: string, command: string, params: Record<string, unknown>): BeginResult {
     const fingerprint = operationFingerprint(command, params);
     const existing = this.receipts.get(operationId);
     if (existing) {
@@ -181,7 +173,7 @@ export class OperationReceiptStore {
 
   public markCommitted(
     operationId: string,
-    result: any,
+    result: unknown,
     backendOwner?: string,
     reconciliation: OperationReconciliation = { strategy: "direct_response" },
   ): OperationReceipt {
@@ -195,7 +187,7 @@ export class OperationReceiptStore {
 
   public markFailed(
     operationId: string,
-    result: any,
+    result: unknown,
     backendOwner?: string,
     reconciliation: OperationReconciliation = { strategy: "direct_response" },
   ): OperationReceipt {
@@ -217,7 +209,7 @@ export class OperationReceiptStore {
   }
 }
 
-export function decorateWithReceipt(result: any, receipt: OperationReceipt): any {
+export function decorateWithReceipt(result: unknown, receipt: OperationReceipt): unknown {
   const publicReceipt = {
     operation_id: receipt.operation_id,
     state: receipt.state,

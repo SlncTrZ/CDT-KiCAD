@@ -25,8 +25,7 @@ if sys.platform == "win32":
     for _bin_dir in [
         os.environ.get("PYTHONPATH", ""),
         str(Path(sys.executable).parent),
-        r"C:\Program Files\KiCad\9.0\bin",
-        r"C:\Program Files\KiCad\8.0\bin",
+        r"C:\Program Files\KiCad\10.0\bin",
     ]:
         if _bin_dir and (Path(_bin_dir) / "cairo-2.dll").is_file():
             _current_path = os.environ.get("PATH", "")
@@ -191,7 +190,7 @@ if sys.platform == "win32":
     if not found_kicad:
         logger.warning("No KiCAD installations found in standard locations!")
         logger.warning(
-            "Please ensure KiCAD 9.0+ is installed from https://www.kicad.org/download/windows/"
+            "Please ensure KiCad 10.0.6+ is installed from https://www.kicad.org/download/windows/"
         )
 
     logger.info("========================================")
@@ -280,10 +279,10 @@ if KICAD_BACKEND != "ipc":
         if sys.platform == "win32":
             help_message = """
 Windows Troubleshooting:
-1. Verify KiCAD is installed: C:\\Program Files\\KiCad\\9.0
+1. Verify KiCad is installed: C:\\Program Files\\KiCad\\10.0
 2. Check PYTHONPATH environment variable points to:
-   C:\\Program Files\\KiCad\\9.0\\lib\\python3\\dist-packages
-3. Test with: "C:\\Program Files\\KiCad\\9.0\\bin\\python.exe" -c "import pcbnew"
+   C:\\Program Files\\KiCad\\10.0\\lib\\python3\\dist-packages
+3. Test with: "C:\\Program Files\\KiCad\\10.0\\bin\\python.exe" -c "import pcbnew"
 4. Log file location: %USERPROFILE%\\.kicad-mcp\\logs\\kicad_interface-<pid>.log
    (one file per server process; open the newest one)
 5. Run setup-windows.ps1 for automatic configuration
