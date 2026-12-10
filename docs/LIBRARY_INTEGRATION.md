@@ -26,13 +26,13 @@ The library system automatically discovers both footprint and symbol libraries:
 **Footprint Libraries** - `LibraryManager` class:
 
 1. **Parsing fp-lib-table files:**
-   - Global: `~/.config/kicad/9.0/fp-lib-table`
+   - Global: `~/.config/kicad/10.0/fp-lib-table`
    - Project-specific: `project-dir/fp-lib-table`
 
 **Symbol Libraries** - `DynamicSymbolLoader` class (v2.2.2+):
 
 1. **Parsing sym-lib-table files:**
-   - Global: `~/.config/kicad/9.0/sym-lib-table`
+   - Global: `~/.config/kicad/10.0/sym-lib-table`
    - Project-local: `project-dir/sym-lib-table` (added v2.2.2)
 
 2. **Resolving environment variables:**
@@ -281,7 +281,7 @@ The system automatically detects KiCAD installations, but you can add custom lib
 
 ### Supported Platforms
 
-- ✅ **Linux:** `/usr/share/kicad/footprints`, `~/.config/kicad/9.0/`
+- ✅ **Linux:** `/usr/share/kicad/footprints`, `~/.config/kicad/10.0/`
 - ✅ **Windows:** `C:/Program Files/KiCAD/*/share/kicad/footprints`
 - ✅ **macOS:** `/Applications/KiCad/KiCad.app/Contents/SharedSupport/footprints`
 
@@ -394,7 +394,7 @@ rotation = module.GetOrientation().AsDegrees()
 
 1. Verify KiCAD is installed
 2. Open KiCAD and ensure libraries are configured
-3. Check `~/.config/kicad/9.0/fp-lib-table` exists
+3. Check `~/.config/kicad/10.0/fp-lib-table` exists
 
 ### "Footprint not found"
 
@@ -420,7 +420,7 @@ rotation = module.GetOrientation().AsDegrees()
 
 - [TOOL_INVENTORY.md](TOOL_INVENTORY.md) - generated catalogue of every tool
 - [FOOTPRINT_SYMBOL_CREATOR_GUIDE.md](FOOTPRINT_SYMBOL_CREATOR_GUIDE.md) - creating custom parts
-- [KiCAD Documentation](https://docs.kicad.org/9.0/en/pcbnew/pcbnew.html) - official KiCAD docs
+- [KiCAD Documentation](https://docs.kicad.org/10.0/en/pcbnew/pcbnew.html) - official KiCAD docs
 
 ## Changelog
 

@@ -200,7 +200,7 @@ If you encounter an issue not listed here:
 
 1. **Check MCP logs:** `~/.kicad-mcp/logs/kicad_interface-<pid>.log` (one file per server process)
 2. **Enable developer mode:** Set `KICAD_MCP_DEV=1` to capture session logs
-3. **Check KiCAD version:** `python3 -c "import pcbnew; print(pcbnew.GetBuildVersion())"` (must be 9.0+)
+3. **Check KiCAD version:** `python3 -c "import pcbnew; print(pcbnew.GetBuildVersion())"` (must be 10.0.6+)
 4. **Try the operation in KiCAD directly** -- is it a KiCAD issue?
 5. **Open a GitHub issue** with:
    - Error message and log excerpt

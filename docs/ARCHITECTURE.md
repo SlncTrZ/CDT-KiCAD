@@ -19,7 +19,7 @@ AI Assistant (Claude, etc.)
         |
         | pcbnew SWIG API or KiCAD IPC API
         v
-    KiCAD 9.0+
+    KiCad 10.0.6+
 ```
 
 The server has two layers:
@@ -198,7 +198,7 @@ Two backends for interacting with KiCAD:
 
 - Communicates with running KiCAD via IPC API socket
 - Changes appear in the UI immediately
-- Requires KiCAD 9.0+ running with IPC enabled
+- Requires KiCad 10.0.6+ running with IPC enabled
 - Falls back to SWIG when unavailable
 
 `factory.py` auto-detects which backend to use.

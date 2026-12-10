@@ -4,7 +4,7 @@
 (pending separate certification; the certified release lane is CLI-native)
 **Date:** 2026-10-06
 **Code HEAD:** `ee8eb50` (branch `master`)
-**KiCAD Version:** 9.0+ GUI (upstream compat range; CDT-certified target is
+**KiCAD Version:** 10.0.6+ GUI (CDT-certified target is
 KiCad 10.0.6 CLI-native on Windows 11 — GUI IPC needs no GUI for release)
 **kicad-python Version:** 0.5.0+
 
@@ -125,7 +125,7 @@ The following 25 MCP commands have IPC handlers
 
 ### Prerequisites
 
-1. **KiCAD 9.0+** must be running
+1. **KiCad 10.0.6+** must be running
 2. **IPC API must be enabled**: `Preferences > Plugins > Enable IPC API Server`
 3. A board must be open in the PCB editor
 
@@ -225,7 +225,7 @@ Run the test script to verify IPC functionality:
 +---------------------------+---------------------------------+
                             |
 +---------------------------v---------------------------------+
-|              KiCAD 9.0+ (IPC Server)                        |
+|              KiCad 10.0.6+ (IPC Server)                    |
 +-------------------------------------------------------------+
 ```
 
@@ -261,7 +261,7 @@ pip install kicad-python
 ### "Version mismatch"
 
 - Update kicad-python: `pip install --upgrade kicad-python`
-- Ensure KiCAD 9.0+ is installed
+- Ensure KiCad 10.0.6+ is installed
 
 ### "No board open"
 

@@ -1,0 +1,31 @@
+# Sample systemd unit for CDT-KiCAD on a Linux host (e.g. node 227).
+#
+# SAMPLE ONLY — copy to /etc/systemd/system/cdt-kicad.service and adjust
+# the paths, User and port before enabling. The deploy tree is an immutable
+# per-version directory (see docs/RELEASE_AND_DEPLOYMENT.md); point
+# ExecStart at the deployed dist/index.js, not at the repo checkout, when
+# running a released version.
+#
+# The token is NEVER written here. Put it in an EnvironmentFile owned by
+# root with mode 0600, e.g. /etc/cdt-kicad/environment:
+#   KICAD_MCP_TOKEN=<deployment token>
+#   MCP_TRANSPORT=http
+#   MCP_HOST=127.0.0.1
+#   MCP_PORT=8816
+#
+# Then: systemctl daemon-reload && systemctl enable --now cdt-kicad
+[Unit]
+Description=CDT-KiCAD MCP provider (Streamable HTTP, loopback)
+After=network.target
+
+[Service]
+Type=simple
+User=dinhtc
+WorkingDirectory=/mnt/pc-dev/SlnctrZ/CDT/CDT-KiCAD
+EnvironmentFile=/etc/cdt-kicad/environment
+ExecStart=/usr/bin/node /mnt/pc-dev/SlnctrZ/CDT/CDT-KiCAD/dist/index.js
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

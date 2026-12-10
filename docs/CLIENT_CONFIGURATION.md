@@ -81,7 +81,7 @@ If KiCad is installed in a non-standard location, you can override the Python pa
       "command": "node",
       "args": ["C:\\Users\\YOUR_USERNAME\\MCP\\KiCAD-MCP-Server\\dist\\index.js"],
       "env": {
-        "PYTHONPATH": "C:\\Program Files\\KiCad\\9.0\\bin\\Lib\\site-packages",
+        "PYTHONPATH": "C:\\Program Files\\KiCad\\10.0\\bin\\Lib\\site-packages",
         "NODE_ENV": "production"
       }
     }
@@ -250,8 +250,8 @@ find /Applications/KiCad -name "pcbnew.py" -type f
 ### Windows
 
 ```cmd
-REM Typical location (KiCAD 9.0)
-C:\Program Files\KiCad\9.0\bin\Lib\site-packages
+REM Typical location (KiCad 10.0)
+C:\Program Files\KiCad\10.0\bin\Lib\site-packages
 
 REM Search for pcbnew.py
 where /r "C:\Program Files\KiCad" pcbnew.py
