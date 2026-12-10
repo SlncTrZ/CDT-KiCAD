@@ -44,6 +44,20 @@ class FakeInterface:
             "project": {"path": str(project_path)} if project_path else {},
             "_backend": "swig",
         }
+        self.component_list = {
+            "success": True,
+            "components": [
+                {
+                    "reference": "R1",
+                    "value": "1k",
+                    "footprint": "R_0603",
+                    "position": {"x": 10, "y": 20, "unit": "mm"},
+                    "rotation": 90.0,
+                    "layer": "F.Cu",
+                }
+            ],
+            "_backend": "swig",
+        }
 
     def handle_command(self, command, params):
         if command == "get_component_properties":
@@ -54,6 +68,8 @@ class FakeInterface:
             return self.dirty
         if command == "get_project_info":
             return self.project_info
+        if command == "get_component_list":
+            return self.component_list
         raise AssertionError(f"unexpected command: {command}")
 
 
@@ -260,6 +276,171 @@ def test_export_pdf_reconciliation_requires_artifact_identity(tmp_path):
     )
     assert result["state"] == "committed"
     assert result["evidence"]["sha256"] == hashlib.sha256(artifact.read_bytes()).hexdigest()
+
+
+def test_place_component_reconciliation_verifies_position_rotation_layer():
+    result = reconcile_operation(
+        FakeInterface(),
+        "place_component",
+        {
+            "reference": "R1",
+            "position": {"x": 10, "y": 20, "unit": "mm"},
+            "rotation": 90,
+            "layer": "F.Cu",
+        },
+        {"success": True, "component": {"reference": "R1"}, "_backend": "swig"},
+    )
+    assert result["state"] == "committed"
+    assert result["evidence"]["position_match"] is True
+    assert result["evidence"]["rotation_match"] is True
+    assert result["evidence"]["layer_match"] is True
+
+
+def test_place_component_reconciliation_uncertain_on_position_mismatch():
+    result = reconcile_operation(
+        FakeInterface(),
+        "place_component",
+        {
+            "reference": "R1",
+            "position": {"x": 99, "y": 20, "unit": "mm"},
+        },
+        {"success": True, "component": {"reference": "R1"}, "_backend": "swig"},
+    )
+    assert result["state"] == "uncertain"
+    assert result["evidence"]["position_match"] is False
+
+
+def test_place_component_reconciliation_uses_late_result_reference():
+    result = reconcile_operation(
+        FakeInterface(),
+        "place_component",
+        {"position": {"x": 10, "y": 20, "unit": "mm"}},
+        {"success": True, "component": {"reference": "R1"}, "_backend": "swig"},
+    )
+    assert result["state"] == "committed"
+    assert result["evidence"]["reference"] == "R1"
+
+
+def test_place_component_reconciliation_uncertain_without_reference():
+    result = reconcile_operation(
+        FakeInterface(),
+        "place_component",
+        {"position": {"x": 10, "y": 20, "unit": "mm"}},
+        {"success": True, "_backend": "swig"},
+    )
+    assert result["state"] == "uncertain"
+    assert result["evidence"]["reason"] == "place_component_reference_unknown"
+
+
+def test_delete_component_reconciliation_committed_when_absent():
+    interface = FakeInterface()
+    interface.component_list = {"success": True, "components": [], "_backend": "swig"}
+    result = reconcile_operation(
+        interface,
+        "delete_component",
+        {"reference": "R1"},
+        {"success": True, "_backend": "swig"},
+    )
+    assert result["state"] == "committed"
+    assert result["evidence"]["present"] is False
+
+
+def test_delete_component_reconciliation_uncertain_when_still_present():
+    result = reconcile_operation(
+        FakeInterface(),
+        "delete_component",
+        {"reference": "R1"},
+        {"success": True, "_backend": "swig"},
+    )
+    assert result["state"] == "uncertain"
+    assert result["evidence"]["present"] is True
+
+
+def test_rotate_component_reconciliation_verifies_angle():
+    result = reconcile_operation(
+        FakeInterface(),
+        "rotate_component",
+        {"reference": "R1", "angle": 90},
+        {"success": True, "_backend": "swig"},
+    )
+    assert result["state"] == "committed"
+    assert result["evidence"]["rotation_match"] is True
+
+
+def test_rotate_component_reconciliation_accepts_equivalent_angle():
+    result = reconcile_operation(
+        FakeInterface(),
+        "rotate_component",
+        {"reference": "R1", "angle": 450},
+        {"success": True, "_backend": "swig"},
+    )
+    assert result["state"] == "committed"
+
+
+def test_rotate_component_reconciliation_uncertain_on_wrong_angle():
+    result = reconcile_operation(
+        FakeInterface(),
+        "rotate_component",
+        {"reference": "R1", "angle": 45},
+        {"success": True, "_backend": "swig"},
+    )
+    assert result["state"] == "uncertain"
+    assert result["evidence"]["rotation_match"] is False
+
+
+def test_export_svg_reconciliation_requires_artifact_identity(tmp_path):
+    artifact = tmp_path / "board.svg"
+    artifact.write_bytes(b"<svg/>")
+    result = reconcile_operation(
+        FakeInterface(),
+        "export_svg",
+        {"outputPath": str(tmp_path / "board.svg")},
+        {"success": True, "file": {"path": str(artifact)}, "_backend": "swig"},
+    )
+    assert result["state"] == "committed"
+    assert result["evidence"]["sha256"] == hashlib.sha256(artifact.read_bytes()).hexdigest()
+
+
+def test_export_bom_reconciliation_uncertain_when_artifact_missing(tmp_path):
+    result = reconcile_operation(
+        FakeInterface(),
+        "export_bom",
+        {"outputPath": str(tmp_path / "missing.csv")},
+        {
+            "success": True,
+            "file": {"path": str(tmp_path / "missing.csv")},
+            "_backend": "swig",
+        },
+    )
+    assert result["state"] == "uncertain"
+    assert result["evidence"]["exists"] is False
+
+
+def test_export_gerber_reconciliation_requires_output_files(tmp_path):
+    out_dir = tmp_path / "gerbers"
+    out_dir.mkdir()
+    (out_dir / "board-F_Cu.gtl").write_bytes(b"gerber")
+    result = reconcile_operation(
+        FakeInterface(),
+        "export_gerber",
+        {"outputDir": str(out_dir)},
+        {"success": True, "outputDir": str(out_dir), "_backend": "swig"},
+    )
+    assert result["state"] == "committed"
+    assert result["evidence"]["artifact_count"] == 1
+
+
+def test_export_gerber_reconciliation_uncertain_when_output_empty(tmp_path):
+    out_dir = tmp_path / "gerbers"
+    out_dir.mkdir()
+    result = reconcile_operation(
+        FakeInterface(),
+        "export_gerber",
+        {"outputDir": str(out_dir)},
+        {"success": True, "outputDir": str(out_dir), "_backend": "swig"},
+    )
+    assert result["state"] == "uncertain"
+    assert result["evidence"]["artifact_count"] == 0
 
 
 def test_checkpoint_manifest_hashes_resources_and_excludes_logs(tmp_path):

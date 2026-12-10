@@ -37,6 +37,17 @@ const RECONCILABLE_OPERATIONS = new Set([
   "set_board_size",
   "save_project",
   "export_pdf",
+  // Component mutations verified by read-after-write in python/recovery.py:
+  // place/rotate read back get_component_properties, delete reads
+  // get_component_list. Single-file exports are verified by artifact
+  // existence + SHA-256; Gerber by output-dir contents.
+  "place_component",
+  "delete_component",
+  "rotate_component",
+  "export_gerber",
+  "export_svg",
+  "export_3d",
+  "export_bom",
 ]);
 
 const SAFE_READ_PREFIXES = [

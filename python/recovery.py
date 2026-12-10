@@ -123,6 +123,159 @@ def reconcile_operation(
             },
         }
 
+    if command == "place_component":
+        late_component = (
+            late_result.get("component") if isinstance(late_result, dict) else None
+        )
+        reference = params.get("reference") or (
+            late_component.get("reference") if isinstance(late_component, dict) else None
+        )
+        if not reference:
+            return {
+                "success": True,
+                "state": "uncertain",
+                "backend_owner": owner,
+                "evidence": {"reason": "place_component_reference_unknown"},
+            }
+
+        readback = interface.handle_command(
+            "get_component_properties", {"reference": reference}
+        )
+        owner = _backend_owner(readback, late_result)
+        component = readback.get("component", {}) if isinstance(readback, dict) else {}
+        expected_pos = params.get("position") or {}
+        position_match = False
+        if isinstance(expected_pos, dict) and isinstance(component, dict):
+            actual_pos = component.get("position", {})
+            expected_unit = str(expected_pos.get("unit", "mm"))
+            actual_unit = str(actual_pos.get("unit", "mm"))
+            position_match = (
+                bool(readback.get("success"))
+                and _close(
+                    _to_mm(expected_pos.get("x", 0), expected_unit),
+                    _to_mm(actual_pos.get("x", 0), actual_unit),
+                )
+                and _close(
+                    _to_mm(expected_pos.get("y", 0), expected_unit),
+                    _to_mm(actual_pos.get("y", 0), actual_unit),
+                )
+            )
+        rotation_match = True
+        if params.get("rotation") is not None:
+            try:
+                rotation_match = _close(
+                    float(params["rotation"]) % 360.0,
+                    float(component.get("rotation", -1000000)) % 360.0,
+                    tolerance=1e-4,
+                )
+            except (TypeError, ValueError):
+                rotation_match = False
+        layer_match = True
+        if params.get("layer") is not None:
+            layer_match = component.get("layer") == params.get("layer")
+        value_match = True
+        if params.get("value") is not None:
+            value_match = component.get("value") == params.get("value")
+        footprint_match = True
+        if params.get("footprint") is not None:
+            actual_fp = str(component.get("footprint") or "")
+            expected_fp = str(params.get("footprint"))
+            footprint_match = (
+                actual_fp == expected_fp
+                or actual_fp.endswith(":" + expected_fp)
+                or actual_fp.split(":")[-1] == expected_fp
+            )
+
+        committed = (
+            position_match
+            and rotation_match
+            and layer_match
+            and value_match
+            and footprint_match
+        )
+        return {
+            "success": True,
+            "state": "committed" if committed else "uncertain",
+            "backend_owner": owner,
+            "evidence": {
+                "reference": reference,
+                "position_match": position_match,
+                "rotation_match": rotation_match,
+                "layer_match": layer_match,
+                "value_match": value_match,
+                "footprint_match": footprint_match,
+            },
+        }
+
+    if command == "delete_component":
+        reference = params.get("reference")
+        if not reference:
+            return {
+                "success": True,
+                "state": "uncertain",
+                "backend_owner": owner,
+                "evidence": {"reason": "delete_component_reference_unknown"},
+            }
+
+        readback = interface.handle_command("get_component_list", {})
+        owner = _backend_owner(readback, late_result)
+        components = readback.get("components", []) if isinstance(readback, dict) else []
+        present = (
+            any(
+                isinstance(item, dict) and item.get("reference") == reference
+                for item in components
+            )
+            if isinstance(components, list)
+            else False
+        )
+        committed = bool(readback.get("success")) and not present
+        return {
+            "success": True,
+            "state": "committed" if committed else "uncertain",
+            "backend_owner": owner,
+            "evidence": {
+                "reference": reference,
+                "present": present,
+                "component_count": len(components) if isinstance(components, list) else None,
+            },
+        }
+
+    if command == "rotate_component":
+        reference = params.get("reference")
+        angle = params.get("angle")
+        if not reference or angle is None:
+            return {
+                "success": True,
+                "state": "uncertain",
+                "backend_owner": owner,
+                "evidence": {"reason": "rotate_component_params_incomplete"},
+            }
+
+        readback = interface.handle_command(
+            "get_component_properties", {"reference": reference}
+        )
+        owner = _backend_owner(readback, late_result)
+        component = readback.get("component", {}) if isinstance(readback, dict) else {}
+        try:
+            rotation_match = bool(readback.get("success")) and _close(
+                float(angle) % 360.0,
+                float(component.get("rotation", -1000000)) % 360.0,
+                tolerance=1e-4,
+            )
+        except (TypeError, ValueError):
+            rotation_match = False
+        return {
+            "success": True,
+            "state": "committed" if rotation_match else "uncertain",
+            "backend_owner": owner,
+            "evidence": {
+                "reference": reference,
+                "expected_angle": angle,
+                "actual_rotation": component.get("rotation"),
+                "rotation_match": rotation_match,
+            },
+        }
+
     if command == "set_board_size":
         late_owner = _backend_owner(late_result)
         if late_owner == "ipc":
@@ -233,7 +386,7 @@ def reconcile_operation(
             },
         }
 
-    if command == "export_pdf":
+    if command in {"export_pdf", "export_svg", "export_3d", "export_bom"}:
         file_info = late_result.get("file") if isinstance(late_result, dict) else None
         artifact_path = file_info.get("path") if isinstance(file_info, dict) else None
         artifact = Path(str(artifact_path)).expanduser() if artifact_path else None
@@ -253,6 +406,31 @@ def reconcile_operation(
             "state": "uncertain",
             "backend_owner": owner,
             "evidence": {"artifact_path": artifact_path, "exists": False},
+        }
+
+    if command == "export_gerber":
+        output_dir = late_result.get("outputDir") if isinstance(late_result, dict) else None
+        artifact_dir = Path(str(output_dir)).expanduser() if output_dir else None
+        gerber_suffixes = {
+            ".gbr", ".gtl", ".gbl", ".gts", ".gbs", ".gm1", ".gko",
+            ".drl", ".cnc", ".gbrjob",
+        }
+        found: list = []
+        if artifact_dir and artifact_dir.is_dir():
+            found = sorted(
+                entry.name
+                for entry in artifact_dir.iterdir()
+                if entry.is_file() and entry.suffix.lower() in gerber_suffixes
+            )
+        return {
+            "success": True,
+            "state": "committed" if found else "uncertain",
+            "backend_owner": owner,
+            "evidence": {
+                "output_dir": str(artifact_dir.resolve()) if artifact_dir else None,
+                "artifact_count": len(found),
+                "artifacts": found[:20],
+            },
         }
 
     return {

@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { fileURLToPath } from "node:url";
 import { KiCADMcpServer } from "../src/server.js";
 import {
+  hasAutomaticReconciliation,
   OperationBlockedError,
   OperationReceiptStore,
   OperationUncertainError,
@@ -178,5 +179,30 @@ describe("timeout recovery bridge", () => {
       state: "committed",
       backend_owner: "ipc",
     });
+  });
+});
+
+describe("automatic reconciliation coverage", () => {
+  it("covers component mutations and single-file / gerber exports", () => {
+    for (const command of [
+      "move_component",
+      "set_board_size",
+      "save_project",
+      "export_pdf",
+      "place_component",
+      "delete_component",
+      "rotate_component",
+      "export_gerber",
+      "export_svg",
+      "export_3d",
+      "export_bom",
+    ]) {
+      expect(hasAutomaticReconciliation(command)).toBe(true);
+    }
+  });
+
+  it("leaves unimplemented mutations uncertain instead of guessing", () => {
+    expect(hasAutomaticReconciliation("add_track")).toBe(false);
+    expect(hasAutomaticReconciliation("place_component_array")).toBe(false);
   });
 });
