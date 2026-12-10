@@ -235,9 +235,17 @@ class LibraryManager:
             / "Library"
             / "Preferences"
             / "kicad"
+            / "10.0"
+            / "kicad_common.json",  # macOS
+            Path.home()
+            / "Library"
+            / "Preferences"
+            / "kicad"
             / "9.0"
             / "kicad_common.json",  # macOS
+            Path.home() / ".config" / "kicad" / "10.0" / "kicad_common.json",  # Linux
             Path.home() / ".config" / "kicad" / "9.0" / "kicad_common.json",  # Linux
+            Path.home() / "AppData" / "Roaming" / "kicad" / "10.0" / "kicad_common.json",  # Windows
             Path.home() / "AppData" / "Roaming" / "kicad" / "9.0" / "kicad_common.json",  # Windows
         ]
 
@@ -247,6 +255,10 @@ class LibraryManager:
                     with open(config_path, "r") as f:
                         config = json.load(f)
                     env_vars = config.get("environment", {}).get("vars", {})
+                    if env_vars and "KICAD10_3RD_PARTY" in env_vars:
+                        path = env_vars["KICAD10_3RD_PARTY"]
+                        if os.path.isdir(path):
+                            return path
                     if env_vars and "KICAD9_3RD_PARTY" in env_vars:
                         path = env_vars["KICAD9_3RD_PARTY"]
                         if os.path.isdir(path):
@@ -258,7 +270,7 @@ class LibraryManager:
                 version = config_path.parent.name  # e.g., "9.0"
                 break
         else:
-            version = "9.0"  # Default
+            version = "10.0"  # Default
 
         # 3. Use platform-specific defaults
         possible_paths = [

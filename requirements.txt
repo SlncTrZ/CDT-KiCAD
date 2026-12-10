@@ -19,6 +19,9 @@ Pillow>=9.0.0
 # SVG->PNG converter. cairosvg stays as the second choice -- its native cairo
 # runtime cannot be assumed on Windows.
 pymupdf>=1.24
+# networkx comes in via pymupdf; keep it below 3.7 because CI
+# runs Python 3.11 and networkx >= 3.7 requires Python >= 3.12.
+networkx<=3.6.1
 cairosvg>=2.7.0
 
 # Colored logging

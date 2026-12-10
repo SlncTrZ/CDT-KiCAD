@@ -15,7 +15,7 @@
 ## Transport
 
 - Local mode (default): STDIO — `npm run build && node dist/index.js`.
-- Network mode (opt-in): Streamable HTTP `POST /mcp` (MCP 2025-06-18, SDK 1.21.0).
+- Network mode (opt-in): Streamable HTTP `POST /mcp` (MCP 2025-06-18, SDK 1.32.2).
 - Health (unauthenticated, side-effect free): `GET /healthz` returns
   `{ status, provider, provider_version, contract_version }`.
 - Select mode with `MCP_TRANSPORT=stdio|http|both` (default `stdio`),
@@ -49,6 +49,32 @@ catalogue, never a gate. Of 239 registered tools, 236 are indexed. The three
 meta-discovery controls above are intentionally excluded from their own keyword
 catalogue to avoid circular self-discovery. Do not invent tool names — search
 first.
+
+## Discovery workflow (tiered)
+
+Use the tiers in order — do not invent tool names, search first.
+
+1. **Essentials (always visible, 39 tools).** Project lifecycle
+   (`create_project`, `open_project`, `save_project`, `close_project`),
+   core PCB/schematic operations, schematic <-> PCB sync
+   (`sync_schematic_to_board`, `create_board_from_schematic`) and UI/backend
+   controls. The full list is `directToolNames` in `src/tools/registry.ts`.
+2. **Categories (20 categories, 236 tools).** Browse the catalogue with
+   `list_tool_categories`, then `get_category_tools` for one category.
+3. **Keyword search (236 indexed tools).** `search_tools` matches names,
+   descriptions and tags; prefer it when you know roughly what you need.
+
+The three meta-discovery controls (`list_tool_categories`,
+`get_category_tools`, `search_tools`) are intentionally direct-only: they are
+excluded from their own keyword catalogue to avoid circular self-discovery.
+
+### Naming exceptions
+
+Two single-word names are documented exceptions to the
+`<domain>_<action>[_<target>]` convention: `help` (the discovery control
+serving this guide) and `autoroute` (the Freerouting entry point, named after
+the backend command and its own category). Both carry a `Disambiguation:`
+line in their tool description.
 
 ## Capability map (honest subset)
 

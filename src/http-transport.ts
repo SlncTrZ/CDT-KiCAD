@@ -6,7 +6,7 @@
  *
  * Stateless per-request servers share one Python bridge owned by the
  * KiCADMcpServer instance (its internal queue already serialises Node→Python
- * traffic). MCP 2025-06-18 / SDK 1.21.0. Default endpoint POST /mcp.
+ * traffic). MCP 2025-06-18 / SDK 1.32.2. Default endpoint POST /mcp.
  * GET /healthz is unauthenticated liveness only — never a business operation.
  */
 

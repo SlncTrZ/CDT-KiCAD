@@ -102,7 +102,7 @@ mypy-extensions==1.2.0
     #   isort
     #   librt
     #   mypy
-networkx==3.7
+networkx==3.6.1
     # via pymupdf
 nodeenv==1.12.0
     # via pre-commit

@@ -1,5 +1,27 @@
 # CDT-KiCAD release notes
 
+## Unreleased
+
+### TDQS fixes (Phase 2)
+
+- All 239 tools now carry `readOnlyHint` annotations (71 read-only tools)
+  and `Side-effects:` / `Disambiguation:` lines in their descriptions.
+- The 19 previously undescribed tool parameters now have `.describe()`
+  (notably `update_graphic`, which was 0/9).
+- Tiered discovery workflow documented in `docs/TOOL_GUIDE.md`
+  (essentials -> categories -> keyword search).
+
+### CI
+
+- Pin `networkx==3.6.1` in the Python lockfiles: CI runs Python 3.11 and
+  networkx >= 3.7 requires Python >= 3.12.
+
+### Docs
+
+- SDK version strings updated to the installed 1.32.2.
+- KiCad 10.0 install paths added to the Python default search lists
+  (9.0/8.0 kept as fallbacks).
+
 ## 0.1.4 — 2026-10-23
 
 - Add badges, pyproject license metadata, and ready-to-install MCP client quickstart configurations (Claude Desktop & Cursor) in README for Glama Grade A.

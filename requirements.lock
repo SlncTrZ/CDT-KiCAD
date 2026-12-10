@@ -40,7 +40,7 @@ kicad-python==0.9.3
     # via -r requirements.txt
 kicad-skip==0.2.5
     # via -r requirements.txt
-networkx==3.7
+networkx==3.6.1
     # via pymupdf
 numpy==2.5.5
     # via
